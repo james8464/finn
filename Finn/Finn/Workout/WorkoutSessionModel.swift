@@ -137,7 +137,7 @@ final class WorkoutSessionModel {
     /// The deepest and shallowest reps of the latest measured set, drawn on the result. Pose
     /// points only, kept in memory and never saved.
     private(set) var repExtremes: RepExtremes?
-    /// Per-rep facts for the latest measured set: pull-ups' chin above the hands, straight arms and
+    /// Per-rep facts for the latest measured set: pull-ups' face reaching hand height, straight arms and
     /// swing; for the other exercises, form faults beyond the observation and the checks Finn could
     /// not make, with the reason.
     private(set) var formNotes: [String] = []

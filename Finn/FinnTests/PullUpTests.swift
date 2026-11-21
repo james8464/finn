@@ -117,7 +117,7 @@ struct PullUpTests {
             return
         }
         let notes = FormChecks.sentences(for: analysis, frames: frames, definition: .pullUp)
-        #expect(notes.contains("Chin above your hands in all 4 reps Finn could check."))
+        #expect(notes.contains("Face reached hand height in all 4 reps Finn could check."))
         #expect(notes.contains("Arms straight at the start of every rep."))
         #expect(notes.contains { $0.hasPrefix("Your hips swung about ") })
 
@@ -127,7 +127,7 @@ struct PullUpTests {
             return
         }
         let lowNotes = FormChecks.sentences(for: lowAnalysis, frames: low, definition: .pullUp)
-        #expect(lowNotes.contains { $0.hasPrefix("Chin above your hands in 0 of") })
+        #expect(lowNotes.contains { $0.hasPrefix("Face reached hand height in 0 of") })
         #expect(lowNotes.contains { $0.hasPrefix("Arms not fully straight at the start of rep 1") })
     }
 

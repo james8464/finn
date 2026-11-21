@@ -799,25 +799,25 @@ nonisolated enum FormChecks {
         var sentences: [String] = []
         let total = analysis.reps.count
 
-        // chin above the hands at the top of each rep (the bar itself is not tracked).
+        // face at hand height at the top of each rep (the chin and bar are not tracked).
         if definition.kind == .pullUp {
             let tops = analysis.reps.map { rep in
                 ExerciseAnalyzer.deepestFrameIndex(of: rep, in: frames, as: definition, side: side)
                     .map { frames[$0] }
             }
             let judged = zip(analysis.reps, tops).compactMap { rep, frame -> (Int, Bool)? in
-                guard let frame, let chin = chinAboveHands(frame) else {
+                guard let frame, let faceAtHands = faceReachesHandHeight(frame) else {
                     return nil
                 }
-                return (rep.number, chin)
+                return (rep.number, faceAtHands)
             }
             if judged.count * 2 >= total {
                 let missed = judged.filter { !$0.1 }.map(\.0)
                 sentences.append(missed.isEmpty
-                    ? String(localized: "Chin above your hands in all \(judged.count) reps Finn could check.")
+                    ? String(localized: "Face reached hand height in all \(judged.count) reps Finn could check.")
                     :
                     String(
-                        localized: "Chin above your hands in \(judged.count - missed.count) of \(judged.count) reps; not in \(list(missed))."
+                        localized: "Face reached hand height in \(judged.count - missed.count) of \(judged.count) reps; not in \(list(missed))."
                     ))
             }
         }
@@ -862,7 +862,7 @@ nonisolated enum FormChecks {
     }
 
     /// Nose above the higher hand, when the nose and at least one wrist are tracked.
-    static func chinAboveHands(_ frame: PoseFrame) -> Bool? {
+    static func faceReachesHandHeight(_ frame: PoseFrame) -> Bool? {
         guard let nose = frame.joints[.nose], nose.confidence >= EvidenceRubric.minimumJointConfidence else {
             return nil
         }

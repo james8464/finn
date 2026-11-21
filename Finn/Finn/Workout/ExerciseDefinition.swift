@@ -648,7 +648,7 @@ nonisolated extension ExerciseDefinition {
                 localized: "Keep your hands, shoulders and hips in view, from the side, the front or the back."
             ),
             noCompleteReps: String(
-                localized: "No complete pull-ups were measured. Start from a hang with straight arms and pull until your chin passes your hands."
+                localized: "No complete pull-ups were measured. Start from a hang with straight arms and pull until your face reaches hand height."
             ),
             rangeNoun: String(localized: "pull height"),
             moreRange: String(localized: "higher"),

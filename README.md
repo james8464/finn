@@ -43,6 +43,7 @@ Side-view form checks produce an observation when a fault appears on **at least 
 | Deadlift | Knees and hinge |
 
 A few words of the same advice appear large on the camera screen during the set. A check that cannot see its joints says so.
+Pull-up summaries report whether the tracked face reached hand height. Vision does not locate the chin or bar precisely, so Finn does not claim a chin-over-bar result.
 
 The camera pipeline uses [Vision 2D pose](https://developer.apple.com/documentation/vision/detecting-human-body-poses-in-images) to follow the athlete and [Vision 3D pose](https://developer.apple.com/documentation/vision/identifying-3d-human-body-poses-in-images) to check viewpoint. [MediaPipe Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker?tab=iOS) is an on-device candidate for a future comparison, especially where additional landmarks could help. The [multi-view fitness dataset](https://data.mendeley.com/datasets/kgbb3yn47p/3) provides real side, front, and diagonal recordings for squats and push-ups. Its whole-video labels do not validate individual technique cues.
 

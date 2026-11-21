@@ -6265,80 +6265,80 @@
         }
       }
     },
-    "Chin above hands": {
+    "Face reaches hand height": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chin above hands"
+            "value": "Face reaches hand height"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chin above hands"
+            "value": "Face reaches hand height"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barbilla por encima de las manos"
+            "value": "El rostro alcanza la altura de las manos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menton au-dessus des mains"
+            "value": "Le visage atteint la hauteur des mains"
           }
         }
       }
     },
-    "Chin above your hands in %lld of %lld reps; not in %@.": {
+    "Face reached hand height in %lld of %lld reps; not in %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Chin above your hands in %1$lld of %2$lld reps; not in %3$@."
+            "value": "Face reached hand height in %1$lld of %2$lld reps; not in %3$@."
           }
         },
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chin above your hands in %1$lld of %2$lld reps; not in %3$@."
+            "value": "Face reached hand height in %1$lld of %2$lld reps; not in %3$@."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chin above your hands in %1$lld of %2$lld reps; not in %3$@."
+            "value": "Face reached hand height in %1$lld of %2$lld reps; not in %3$@."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mentón por encima de las manos en %1$lld de %2$lld repeticiones; no en %3$@."
+            "value": "La cara alcanzó la altura de las manos en %1$lld de %2$lld repeticiones; no en %3$@."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menton au-dessus des mains sur %1$lld des %2$lld répétitions ; pas sur %3$@."
+            "value": "Le visage a atteint la hauteur des mains sur %1$lld des %2$lld répétitions ; pas sur %3$@."
           }
         }
       }
     },
-    "Chin above your hands in all %lld reps Finn could check.": {
+    "Face reached hand height in all %lld reps Finn could check.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chin above your hands in all %lld reps Finn could check."
+            "value": "Face reached hand height in all %lld reps Finn could check."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chin above your hands in all %lld reps Finn could check."
+            "value": "Face reached hand height in all %lld reps Finn could check."
           }
         },
         "es": {
@@ -6347,13 +6347,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "La barbilla estuvo por encima de las manos en la %lld repetición que Finn pudo comprobar."
+                  "value": "La cara alcanzó la altura de las manos en la %lld repetición que Finn pudo comprobar."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "La barbilla estuvo por encima de las manos en las %lld repeticiones que Finn pudo comprobar."
+                  "value": "La cara alcanzó la altura de las manos en las %lld repeticiones que Finn pudo comprobar."
                 }
               }
             }
@@ -6365,13 +6365,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Menton au-dessus des mains sur %lld répétition contrôlée par Finn."
+                  "value": "Le visage a atteint la hauteur des mains sur %lld répétition contrôlée par Finn."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Menton au-dessus des mains sur les %lld répétitions que Finn a pu contrôler."
+                  "value": "Le visage a atteint la hauteur des mains sur les %lld répétitions que Finn a pu contrôler."
                 }
               }
             }
@@ -16163,30 +16163,30 @@
         }
       }
     },
-    "No complete pull-ups were measured. Start from a hang with straight arms and pull until your chin passes your hands.": {
+    "No complete pull-ups were measured. Start from a hang with straight arms and pull until your face reaches hand height.": {
       "localizations": {
         "en-GB": {
           "stringUnit": {
             "state": "translated",
-            "value": "No complete pull-ups were measured. Start from a hang with straight arms and pull until your chin passes your hands."
+            "value": "No complete pull-ups were measured. Start from a hang with straight arms and pull until your face reaches hand height."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "No complete pull-ups were measured. Start from a hang with straight arms and pull until your chin passes your hands."
+            "value": "No complete pull-ups were measured. Start from a hang with straight arms and pull until your face reaches hand height."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se midieron dominadas completas. Empieza colgado con los brazos rectos y tira hasta que tu mentón pase tus manos."
+            "value": "No se midieron dominadas completas. Empieza colgado con los brazos rectos y tira hasta que tu cara alcance la altura de las manos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune traction complète mesurée. Pars suspendu, bras tendus, et tire jusqu’à ce que ton menton passe tes mains."
+            "value": "Aucune traction complète mesurée. Pars suspendu, bras tendus, et tire jusqu’à ce que ton visage atteigne la hauteur des mains."
           }
         }
       }

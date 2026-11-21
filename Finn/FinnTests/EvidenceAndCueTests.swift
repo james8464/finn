@@ -108,6 +108,17 @@ nonisolated struct EvidenceAndCueTests {
         #expect(EvidenceGate.assess(frames) == .reject(.unstableFraming))
     }
 
+    @Test func wristAnchorAdviceFitsFloorAndBarExercises() {
+        let frames = clearTrace()
+        let explanation = EvidenceGate.explanation(
+            for: .unstableFraming,
+            frames: frames,
+            requirement: ExerciseDefinition.pullUp.evidence
+        )
+        #expect(explanation.contains("hands steady"))
+        #expect(!explanation.contains("hands planted"))
+    }
+
     @Test func stableRangeEmitsNoCue() {
         #expect(CueSelector.select(from: measuredSet([0.40, 0.41, 0.40, 0.39, 0.40, 0.40])) == nil)
     }

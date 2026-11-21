@@ -213,7 +213,7 @@ nonisolated enum EvidenceGate {
             let moved = movement.isFinite ? "moved \(Int((movement * 100).rounded()))% of the frame" : "was not seen"
             return "Your \(requirement.anchor.rawValue) \(moved) during the set "
                 + "(the limit is \(Int(EvidenceRubric.maximumAnchorMovement * 100))%). Keep the phone still and your "
-                + "\(requirement.anchor == .wrist ? "hands" : "feet") planted."
+                + "\(requirement.anchor == .wrist ? "hands steady" : "feet planted")."
         }
     }
 

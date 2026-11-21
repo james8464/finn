@@ -61,7 +61,7 @@ nonisolated enum PostureGuideSteps {
             [String(localized: "Soft knees"), String(localized: "Push hips back"),
              String(localized: "Long back; stand tall")]
         case .pullUp:
-            [String(localized: "Start with straight arms"), String(localized: "Chin above hands"),
+            [String(localized: "Start with straight arms"), String(localized: "Face reaches hand height"),
              String(localized: "Lower under control")]
         case .muscleUp:
             [String(localized: "Start from a full hang"), String(localized: "Pull chest above bar"),
