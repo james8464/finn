@@ -55,7 +55,7 @@
             }
             let url = url
             let recordedPoses = recordedPoses
-            playback = Task.detached(priority: .userInitiated) {
+            playback = Task.detached(priority: .utility) {
                 await VideoFileReader.play(
                     url: url,
                     sink: sink,

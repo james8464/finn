@@ -1002,7 +1002,6 @@ private final class StreamingCoachEngine: CoachEngine {
         onPartial: @escaping @MainActor (String) -> Void
     ) async throws -> String {
         for part in parts {
-            await Task.yield()
             onPartial(part)
             onEachPart()
         }
