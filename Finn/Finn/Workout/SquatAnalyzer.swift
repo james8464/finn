@@ -15,7 +15,8 @@ nonisolated enum SquatRubric {
     /// v8 (15 October 2026): rejects broken clocks, median-filters isolated tracking spikes and
     /// abandons movements hidden for more than 0.75 s. Form checks also read sustained faults
     /// throughout a rep; their real-person accuracy still needs a separate held-out evaluation.
-    static let version = "squat-side-v8"
+    /// v9 counts the return on its observed frame and resets a wobble at a deeper peak.
+    static let version = "squat-side-v9"
     static let minimumJointConfidence = EvidenceRubric.minimumJointConfidence
     static let descentThreshold = 0.10
     /// v3: 0.05 (was 0.03), about twice Vision's hip jitter on real side-view video.
@@ -59,15 +60,7 @@ nonisolated enum ExerciseAnalyzer {
 
     private enum Phase {
         case top
-        case descending(start: TimeInterval, peak: Double, peakIndex: Int)
-        /// `rise`: the highest point (least travel) reached on the way up so far.
-        case ascending(
-            start: TimeInterval,
-            peak: Double,
-            peakIndex: Int,
-            rise: Double,
-            riseTime: TimeInterval
-        )
+        case moving(start: TimeInterval, peak: Double, peakIndex: Int, rise: Double, riseTime: TimeInterval)
     }
 
     private struct Sample {
@@ -148,26 +141,16 @@ nonisolated enum ExerciseAnalyzer {
     )
         -> (outcome: AnalysisOutcome, diagnostics: MovementDiagnostics?) {
         let side: BodySide
-        // a set whose joints were clear in 65 to 80% of it is measured from its clear reps only.
-        var partial: PartialVisibility?
-        switch EvidenceGate.assess(frames, requirement: definition.evidence) {
-        case .usable(let acceptedSide):
+        let partial: PartialVisibility?
+        switch EvidenceGate.evaluate(frames, requirement: definition.evidence, allowsPartial: true) {
+        case .accepted(let acceptedSide, let visibility):
             side = acceptedSide
+            partial = visibility
         case .reject(let reason):
             let refusal = EvidenceGate.explanation(
-                for: reason,
-                frames: frames,
-                requirement: definition.evidence
+                for: reason, frames: frames, requirement: definition.evidence
             )
-            guard
-                let visibility = EvidenceGate.partialVisibility(frames, requirement: definition.evidence),
-                case .usable(let partlySeenSide) = EvidenceGate.assess(
-                    frames, requirement: definition.evidence, allowsPartial: true
-                ) else {
-                return (.insufficientView(refusal), nil)
-            }
-            side = partlySeenSide
-            partial = visibility
+            return (.insufficientView(refusal), nil)
         }
         // without 3D estimates (simulator, older devices, switched off) this check does not run.
         // Only a clearly frontal view held for several seconds refuses the set; an angled one is
@@ -290,6 +273,7 @@ nonisolated enum ExerciseAnalyzer {
         var lastTopTime = samples[0].time
         var reps: [RepMetric] = []
         var diagnostics = MovementDiagnostics(requiredDepth: phases.reachBottom, angledView: angledView)
+        diagnostics.measuredSide = side
         diagnostics.postureFromSide = postureFromSide
         for (index, sample) in samples.enumerated() {
             let distance = travel(smoothed[index])
@@ -307,41 +291,30 @@ nonisolated enum ExerciseAnalyzer {
                 localTop = min(localTop, distance)
                 diagnostics.deepest = max(diagnostics.deepest, distance - localTop)
                 if distance - localTop >= phases.leaveTop {
-                    phase = .descending(start: lastTopTime, peak: distance, peakIndex: index)
+                    phase = .moving(start: lastTopTime, peak: distance, peakIndex: index,
+                                    rise: distance, riseTime: sample.time)
                 }
-            case .descending(let start, let peak, let peakIndex):
-                let updatedPeak = max(peak, distance)
-                let updatedPeakIndex = distance > peak ? index : peakIndex
-                diagnostics.deepest = max(diagnostics.deepest, updatedPeak - localTop)
-                if
-                    updatedPeak - localTop >= phases.reachBottom &&
-                    updatedPeak - distance >= phases.returnFromBottom {
-                    phase = .ascending(
-                        start: start,
-                        peak: updatedPeak,
-                        peakIndex: updatedPeakIndex,
-                        rise: distance,
-                        riseTime: sample.time
-                    )
-                } else if distance <= localTop + phases.backAtTop {
-                    // came back up without reaching the bottom: a shallow movement.
+            case .moving(let start, let lastPeak, let lastPeakIndex, let lastRise, let lastRiseTime):
+                // Only a return after the deepest point can finish or split this movement.
+                let deeper = distance > lastPeak
+                let peak = max(lastPeak, distance)
+                let peakIndex = deeper ? index : lastPeakIndex
+                let depth = peak - localTop
+                diagnostics.deepest = max(diagnostics.deepest, depth)
+                let newRise = deeper || distance < lastRise
+                let rise = newRise ? distance : lastRise
+                let riseTime = newRise ? sample.time : lastRiseTime
+                let reachedBottom = depth >= phases.reachBottom
+                let returned = peak - distance >= phases.returnFromBottom
+                let atTop = distance <= localTop + max(phases.backAtTop, depth * repEndShareOfDepth)
+
+                if !reachedBottom && distance <= localTop + phases.backAtTop {
                     diagnostics.shallow += 1
-                    diagnostics.deepestShallow = max(diagnostics.deepestShallow, updatedPeak - localTop)
+                    diagnostics.deepestShallow = max(diagnostics.deepestShallow, depth)
                     lastTopTime = sample.time
                     localTop = distance
                     phase = .top
-                } else {
-                    phase = .descending(start: start, peak: updatedPeak, peakIndex: updatedPeakIndex)
-                }
-            case .ascending(let start, let lastPeak, let lastPeakIndex, let lastRise, let lastRiseTime):
-                // a pause or wobble on the way down can look like the way up; the rep's depth is
-                // still its deepest point, and its posture is read there.
-                let peak = max(lastPeak, distance)
-                let peakIndex = distance > lastPeak ? index : lastPeakIndex
-                let depth = peak - localTop
-                let rise = min(lastRise, distance)
-                let riseTime = distance < lastRise ? sample.time : lastRiseTime
-                if distance <= localTop + max(phases.backAtTop, depth * repEndShareOfDepth) {
+                } else if reachedBottom && returned && atTop {
                     let duration = sample.time - start
                     if (phases.minimumDuration ... phases.maximumDuration).contains(duration) {
                         let nearby = samples[max(0, peakIndex - 2) ... min(samples.count - 1, peakIndex + 2)]
@@ -360,7 +333,8 @@ nonisolated enum ExerciseAnalyzer {
                     lastTopTime = sample.time
                     localTop = distance
                     phase = .top
-                } else if peak - rise >= depth * turnShareOfDepth, distance - rise >= phases.leaveTop {
+                } else if reachedBottom, peak - rise >= depth * turnShareOfDepth,
+                          distance - rise >= phases.leaveTop {
                     // came most of the way back up, then went down again by a rep's opening travel
                     // before reaching the top: the movement so far did not come back, so it is not
                     // a rep, and the next one is measured from where the person turned. Before,
@@ -371,9 +345,10 @@ nonisolated enum ExerciseAnalyzer {
                     diagnostics.incomplete += 1
                     lastTopTime = riseTime
                     localTop = rise
-                    phase = .descending(start: riseTime, peak: distance, peakIndex: index)
+                    phase = .moving(start: riseTime, peak: distance, peakIndex: index,
+                                    rise: distance, riseTime: sample.time)
                 } else {
-                    phase = .ascending(
+                    phase = .moving(
                         start: start,
                         peak: peak,
                         peakIndex: peakIndex,
@@ -471,6 +446,8 @@ nonisolated enum ExerciseAnalyzer {
         }
         var diagnostics = result
             .diagnostics ?? MovementDiagnostics(requiredDepth: definition.phases.reachBottom)
+        diagnostics.measuredSide = EvidenceGate.mostVisibleSide(frames, requirement: definition.evidence)
+        diagnostics.postureFromSide = false
         diagnostics.countedFromShoulders = true
         return (result.outcome, diagnostics)
     }
@@ -539,6 +516,8 @@ nonisolated enum ExerciseAnalyzer {
         }
         var diagnostics = result
             .diagnostics ?? MovementDiagnostics(requiredDepth: definition.phases.reachBottom)
+        diagnostics.measuredSide = EvidenceGate.mostVisibleSide(frames, requirement: definition.evidence)
+        diagnostics.postureFromSide = false
         diagnostics.countedFromHips = true
         return (result.outcome, diagnostics)
     }
@@ -808,7 +787,9 @@ nonisolated enum ExerciseAnalyzer {
             current.time - previous.time <= 0.2, next.time - current.time <= 0.2 else {
             return current.value
         }
-        return median([previous.value, current.value, next.value])
+        let low = min(previous.value, next.value)
+        let high = max(previous.value, next.value)
+        return min(high, max(low, current.value))
     }
 
     /// Angle at `vertex` in degrees, with y scaled by the image aspect ratio so it matches x.
@@ -992,6 +973,8 @@ nonisolated enum ExerciseAnalyzer {
 /// What the movement looked like during a set, in the exercise's own unit.
 nonisolated struct MovementDiagnostics: Equatable, Sendable {
     var requiredDepth: Double
+    /// The side used for measurement, or the best tracked trunk side for count-only history.
+    var measuredSide: BodySide?
     /// Deepest movement of the set, measured from the top it started from.
     var deepest = 0.0
     /// Movements that left the top and came back without reaching the bottom.

@@ -1,5 +1,13 @@
 # Exercise rules v1 and the 3D camera-angle check
 
+## December counting revision
+
+The current versions are `squat-side-v9`, `push-up-side-v9`, `static-lunge-side-v8`, `stiff-leg-deadlift-side-v8`, `pull-up-v3`, `muscle-up-v3`, `squat-trunk-v4` and `push-up-shoulders-v4`. The duration, depth and evidence thresholds are unchanged from the preceding versions. The gate tries each side in coverage order and requires one side to pass throughout. A deeper peak resets the return measurement. A frame meeting both the return margin and completion threshold ends the rep immediately. The count-only fallback records the most visible trunk side for history and excludes range comparisons and posture feedback.
+
+The regression cases use synthetic poses. The historical results below predate these versions. Real-person accuracy still needs independently counted recordings across exercises, views and devices.
+
+## Earlier validation
+
 **Status on 13 October 2026: implemented and tested on the iOS 27 simulator with synthetic pose traces and generated-video replays, and the analysis logic with walk-in, walk-out, occlusion and wobble traces in a Linux build of the same Swift files.** Earlier capture versions were replayed on Vision poses from public side-view videos (see "Replay on real videos" below); the current revision (`squat-side-v7`, `*-side-v6`) has not. No expert review or physical-iPhone run exists yet for anything on this page. The squat keeps its own protocol in [`squat-v1-protocol.md`](squat-v1-protocol.md).
 
 ## How a rule is written

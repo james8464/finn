@@ -134,7 +134,7 @@ nonisolated struct ExerciseAnalyzerTests {
 
     @Test func squatDefinitionUsesSquatV4Values() {
         let squat = ExerciseDefinition.squat
-        #expect(squat.rubricVersion == "squat-side-v8")
+        #expect(squat.rubricVersion == "squat-side-v9")
         #expect(squat.signal == .verticalTravel(joint: .hip, reference: .ankle))
         #expect(squat.evidence == EvidenceRequirement(joints: [.hip, .knee, .ankle], anchor: .ankle))
         #expect(squat.phases == RepPhases(
@@ -206,7 +206,7 @@ nonisolated struct ExerciseAnalyzerTests {
     @Test func pushUpCountsSixElbowBendReps() throws {
         let analysis = try measured(ExerciseAnalyzer.analyse(pushUpTrace(reps: 6), as: .pushUp))
         #expect(analysis.reps.count == 6)
-        #expect(analysis.rubricVersion == "push-up-side-v8")
+        #expect(analysis.rubricVersion == "push-up-side-v9")
         #expect(analysis.reps.map(\.number) == [1, 2, 3, 4, 5, 6])
         #expect(analysis.reps.allSatisfy { $0.relativeRange > 75 && $0.relativeRange < 95 })
         #expect(analysis.reps.allSatisfy { $0.duration > 1.0 && $0.duration < 2.1 })
@@ -285,7 +285,7 @@ nonisolated struct ExerciseAnalyzerTests {
     @Test func staticLungeCountsKneeBendReps() throws {
         let analysis = try measured(ExerciseAnalyzer.analyse(lungeTrace(reps: 6), as: .staticLunge))
         #expect(analysis.reps.count == 6)
-        #expect(analysis.rubricVersion == "static-lunge-side-v7")
+        #expect(analysis.rubricVersion == "static-lunge-side-v8")
         #expect(analysis.reps.allSatisfy { $0.relativeRange > 60 && $0.relativeRange < 80 })
     }
 
@@ -303,7 +303,7 @@ nonisolated struct ExerciseAnalyzerTests {
             as: .stiffLegDeadlift
         ))
         #expect(analysis.reps.count == 5)
-        #expect(analysis.rubricVersion == "stiff-leg-deadlift-side-v7")
+        #expect(analysis.rubricVersion == "stiff-leg-deadlift-side-v8")
         #expect(analysis.reps.allSatisfy { $0.relativeRange > 65 && $0.relativeRange < 85 })
         #expect(analysis.reps.allSatisfy { $0.duration > 1.4 && $0.duration < 2.6 })
     }

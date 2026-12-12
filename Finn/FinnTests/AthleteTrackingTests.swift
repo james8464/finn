@@ -243,7 +243,7 @@ nonisolated struct TrackedSetEvidenceTests {
             return
         }
         #expect(analysis.reps.count == 10)
-        #expect(analysis.rubricVersion == "squat-side-v8")
+        #expect(analysis.rubricVersion == "squat-side-v9")
     }
 
     @Test func someoneWalkingInFrontForTwoSecondsIsBridged() {

@@ -664,7 +664,7 @@ final class WorkoutSessionModel {
             repeatedPattern = earlier.flatMap { issues.contains($0.issue) ? $0 : nil }
             result = .measured(analysis, cue)
             setHeartRate = SetHeartRate.make(setHeartRateReadings)
-            record(analysis: analysis, cue: cue, exercise: exercise, frames: setFrames, issues: issues,
+            record(analysis: analysis, cue: cue, exercise: exercise, side: diagnostics?.measuredSide, issues: issues,
                    formMeasurements: advisable ? review.measurements : [],
                    partlyVisible: diagnostics?.partialVisibility != nil, supportsRange: supportsRange)
             offerPersonalisationIfDue()
@@ -1149,11 +1149,11 @@ final class WorkoutSessionModel {
         } catch { historyIssue = Self.issue(for: error) }
     }
 
-    private func record(analysis: SetAnalysis, cue: Cue?, exercise: ExerciseKind, frames: [PoseFrame],
+    private func record(analysis: SetAnalysis, cue: Cue?, exercise: ExerciseKind, side: BodySide?,
                         issues: [SetIssue], formMeasurements: [FormMeasurement],
                         partlyVisible: Bool, supportsRange: Bool) {
-        guard case .usable(let side) = EvidenceGate.assess(
-            frames, requirement: exercise.definition.evidence, allowsPartial: partlyVisible) else { return }
+        // The analyzer already checked the evidence for the rubric that actually counted.
+        guard let side else { return }
         let now = currentDate()
 // a set long after the previous one starts a new session; the earlier one ends as at Done.
         if var open = currentSession, !open.continues(at: now) {

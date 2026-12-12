@@ -3,6 +3,34 @@ import Testing
 @testable import Finn
 
 nonisolated struct SquatAnalyzerTests {
+    @Test func finalReturnCountsEvenWhenNextFrameNeverArrives() {
+        let heights = [0.42, 0.42, 0.42, 0.42, 0.42, 0.49, 0.58, 0.62, 0.61, 0.43]
+        let frames = heights.enumerated().map { frame(time: Double($0.offset) * 0.25, hipY: $0.element) }
+        let result = ExerciseAnalyzer.analyseWithDiagnostics(frames, as: .squat)
+        guard case .analyzed(let analysis) = result.outcome else {
+            Issue.record("Expected a measured squat")
+            return
+        }
+        #expect(analysis.reps.count == 1)
+        #expect(result.diagnostics?.unfinished == false)
+    }
+
+    @Test func aDeeperBottomDoesNotReuseAnEarlierRise() {
+        let heights = [0.42, 0.42, 0.42, 0.42, 0.52, 0.56, 0.48, 0.59, 0.64, 0.58, 0.49, 0.43, 0.42]
+        let frames = heights.enumerated().map { frame(time: Double($0.offset) * 0.25, hipY: $0.element) }
+        let result = ExerciseAnalyzer.analyseWithDiagnostics(frames, as: .squat)
+        #expect(result.diagnostics?.incomplete == 0)
+    }
+
+    @Test func stableSideWinsWhenTheOtherAnkleDrifts() {
+        let frames = squatTrace(reps: 4).map { pose in
+            var joints = pose.joints
+            joints[.leftAnkle] = JointPoint(x: 0.3 + pose.time * 0.04, y: 0.9, confidence: 0.99)
+            return PoseFrame(time: pose.time, subjectCount: 1, joints: joints)
+        }
+        #expect(EvidenceGate.assess(frames) == .usable(.right))
+    }
+
     @Test func countsSixCompleteReps() {
         let outcome = SquatAnalyzer.analyse(squatTrace(reps: 6))
         guard case .analyzed(let analysis) = outcome else {
@@ -11,7 +39,7 @@ nonisolated struct SquatAnalyzerTests {
         }
 
         #expect(analysis.reps.count == 6)
-        #expect(analysis.rubricVersion == "squat-side-v8")
+        #expect(analysis.rubricVersion == "squat-side-v9")
         #expect(analysis.reps.map(\.number) == [1, 2, 3, 4, 5, 6])
         #expect(analysis.reps.allSatisfy { $0.duration > 1.3 && $0.duration < 2.1 })
         #expect(analysis.reps.allSatisfy { $0.normalisedHipTravel > 0.35 && $0.normalisedHipTravel < 0.5 })

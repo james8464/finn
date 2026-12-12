@@ -40,6 +40,24 @@ private func hangingTrace(
 }
 
 struct PullUpTests {
+    @Test func weakMuscleUpVoteCannotRelabelThreeClearPullUps() {
+        let pull = ClassifierPrediction(label: "pull_up", confidence: 0.95)
+        let weak = ClassifierPrediction(label: "muscle_up", confidence: 0.2)
+        let merged = AngleRecognizer.mergingHangingWindows([pull, pull, pull, weak])
+        #expect(ExerciseRecognizer.decide(merged) == .recognized(.pullUp, agreement: 0.75))
+    }
+
+    @Test func windowBoundariesMatchReferenceAcrossAGap() {
+        let frames = hangingTrace(reps: 8, rise: 0.85).filter { $0.time < 3 || $0.time > 9 }
+        let windows = PoseWindowFeatureExtractor.windows(frames)
+        let last = frames.last?.time ?? 0
+        let expected = stride(from: 0.0, through: last - 2, by: 1.25).map { start in
+            frames.filter { $0.time >= start && $0.time < start + 2.5 }.map(\.time)
+        }.filter { $0.count >= 8 }
+        #expect(windows.map { $0.map(\.time) } == expected)
+        #expect(PoseWindowFeatureExtractor.windows(Array(frames.reversed())).isEmpty)
+    }
+
     @Test func pullUpsCountFromShoulderRise() throws {
         guard
             case .analyzed(let analysis) = ExerciseAnalyzer.analyse(
@@ -50,7 +68,7 @@ struct PullUpTests {
             return
         }
         #expect(analysis.reps.count == 5)
-        #expect(analysis.rubricVersion == "pull-up-v2")
+        #expect(analysis.rubricVersion == "pull-up-v3")
         #expect(analysis.reps.allSatisfy { $0.relativeRange > 0.7 && $0.relativeRange < 1.0 })
     }
 

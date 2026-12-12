@@ -27,6 +27,10 @@ Choose one of six exercises:
 
 The camera shows framing and a pose overlay, counts reps live, and supports manual or hands-free sets. Counts and selected observations can be spoken through the system audio route. When one camera review catches up on several reps, the iPhone and Watch show a measured technique cue ahead of count encouragement. Count encouragement uses fixed wording so it does not delay personalisation of the next technique cue.
 
+The counter follows one side for the set. If the best-covered side has a tracking gap or a drifting anchor, Finn checks the other side against the same limits. A complete return can count on the final frame. A pause followed by a deeper bend stays within the same rep. Squats counted from hips and push-ups counted from shoulders are saved without posture advice or range comparisons.
+
+Exercise recognition ignores hidden athletes. Only confident predictions can decide whether a hanging set was pull-ups or muscle-ups. When the evidence is inconclusive, Finn keeps the selected exercise.
+
 ### Results
 
 Each set shows a measured count and **at most one** supported range or posture observation. Weak evidence produces a retake reason or "no supported pattern." Partial sets can retain a count without posture advice. A rep taken during a sustained turn does not supply side-view technique evidence. The measured count stays available, and range comparisons require a consistent view. When multiple people are visible, the 3D camera-angle estimate must agree with the tracked athlete’s torso.
