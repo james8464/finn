@@ -79,6 +79,36 @@ final class WorkoutFlowUITests: XCTestCase {
     }
 
     @MainActor
+    func testFinishMeasuredSetInEnglishAndFrench() {
+        continueAfterFailure = false
+        for (language, start, stop, done) in [
+            ("en", "Start set", "Stop set", "Done"),
+            ("fr", "Démarrer la série", "Arrêter la série", "Terminé"),
+        ] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-finn-ui-demo", "-AppleLanguages", "(\(language))"]
+            app.launch()
+            app.openWorkoutTab()
+            app.buttons["home.start"].tap()
+            XCTAssertTrue(app.buttons[start].waitForExistence(timeout: 8))
+            app.buttons[start].tap()
+            XCTAssertTrue(app.buttons[stop].waitForExistence(timeout: 8))
+            Thread.sleep(forTimeInterval: 4)
+            capture(app, name: "Set controls \(language)")
+            app.buttons[stop].tap()
+            let finish = app.buttons["result.done"]
+            XCTAssertTrue(finish.waitForExistence(timeout: 8))
+            XCTAssertEqual(finish.label, done)
+            XCTAssertTrue(finish.isHittable)
+            XCTAssertTrue(app.buttons["result.nextSet"].exists)
+            capture(app, name: "Set results \(language)")
+            finish.tap()
+            XCTAssertTrue(app.buttons["home.start"].waitForExistence(timeout: 8))
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testMeasuredTechniqueCueAppearsInEnglishAndFrench() {
         let cases = [
             (language: "en", start: "Start set", cue: "Chest up"),
@@ -559,7 +589,11 @@ final class WorkoutFlowUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Comparison note"].exists)
         XCTAssertFalse(app.staticTexts["Worded with Apple Intelligence"].exists)
         capture(app, name: "Reworded comparison")
-        app.buttons["Done"].tap()
+        // Scrolling can collapse the toolbar on compact displays.
+        let done = app.buttons["result.done"]
+        if !done.isHittable { app.swipeDown() }
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
         XCTAssertTrue(app.buttons["Start a set"].waitForExistence(timeout: 5))
         app.openFromHome("History")
         let delete = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Delete session from"))

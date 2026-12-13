@@ -2,6 +2,16 @@ import XCTest
 
 final class ExerciseOptionsUITests: XCTestCase {
     @MainActor
+    private func auditRecognitionOptions(_ app: XCUIApplication) throws {
+        try app.performAccessibilityAudit(for: [
+            .sufficientElementDescription, .dynamicType, .hitRegion, .textClipped, .trait,
+        ]) { issue in
+            print("Options audit: \(issue.compactDescription) \(issue.element?.label ?? "unknown")")
+            return false
+        }
+    }
+
+    @MainActor
     func testOptionsExplainAngleRulesAndTurnThemOnByDefault() throws {
         let app = XCUIApplication()
         app.launchArguments.append("-finn-ui-demo")
@@ -16,9 +26,7 @@ final class ExerciseOptionsUITests: XCTestCase {
         XCTAssertTrue(toggle.exists)
         XCTAssertEqual(toggle.value as? String, "1")
         XCTAssertFalse(app.switches["options.useTrainedModel"].exists)
-        try app.performAccessibilityAudit(for: [
-            .sufficientElementDescription, .dynamicType, .hitRegion, .textClipped, .trait,
-        ])
+        try auditRecognitionOptions(app)
     }
 
     @MainActor
@@ -118,10 +126,8 @@ final class ExerciseOptionsUITests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, "0")
         toggle.switches.firstMatch.tap()
         XCTAssertEqual(toggle.value as? String, "1")
-        try app.performAccessibilityAudit(for: [
-            .sufficientElementDescription, .dynamicType, .hitRegion, .textClipped, .trait,
-        ])
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        try auditRecognitionOptions(app)
+        app.goBack()
         // Options opens from the Workout tab's root: setup is one Launch workout away
         app.launchWorkoutIfNeeded()
         XCTAssertTrue(app.buttons["Start a set"].waitForExistence(timeout: 5))

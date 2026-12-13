@@ -48,7 +48,7 @@ for name in [
     "SquatAnalyzer", "ExerciseAnalyzer", "FormChecks", "PoseIntegrity", "PushUpShoulders",
     "EvidenceAndCue", "SetWindow", "AthleteTracking", "LiveSet", "FormFrameSelection",
     "SessionStoreAndComparison", "FormTrend", "Coach", "ComparisonNarrator", "ModelGenerationGate",
-    "PullUp", "PostureAdvice"
+    "PullUp", "PostureAdvice", "SyntheticCounting"
 ]:
     source = root / "Finn/FinnTests" / (name + "Tests.swift")
     (test_folder / source.name).symlink_to(source)

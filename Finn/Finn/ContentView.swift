@@ -1598,7 +1598,7 @@ struct ContentView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .tint(.red)
+            .tint(.white)
             Button("Cancel") { Task { await model.cancel() } }
                 .buttonStyle(.plain)
                 .frame(minWidth: 120, minHeight: 44)
@@ -2038,13 +2038,13 @@ struct ContentView: View {
                         observationSpeaker.stop()
                         Task { await model.finishSession() }
                     } label: {
-                        WrappingText(text: String(localized: "Done"), weight: .semibold, alignment: .center)
+                        Text("Done")
+                            .font(.body.weight(.semibold))
                             .fixedSize()
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Done")
                     .accessibilityIdentifier("result.done")
                 }
             }

@@ -16,6 +16,8 @@
             var jitterPixels: ClosedRange<Double> = 2 ... 7
             var dropRate: ClosedRange<Double> = 0 ... 0.05
             var repDepth: ClosedRange<Double> = 0.65 ... 1.0
+            /// For counting tests only. Reserve a second at each end for a stationary pose.
+            var completeReps: Int? = nil
         }
 
         static func sequence<G: RandomNumberGenerator>(
@@ -32,7 +34,10 @@
             let duration = Double.random(in: settings.duration, using: &rng)
             let jitter = Double.random(in: settings.jitterPixels, using: &rng)
             let dropRate = Double.random(in: settings.dropRate, using: &rng)
-            let schedule = Schedule(duration: duration, repDepth: settings.repDepth, using: &rng)
+            let schedule = Schedule(
+                duration: duration, repDepth: settings.repDepth,
+                completeReps: settings.completeReps, using: &rng
+            )
 
             // fit the whole movement in a portrait 720 × 1280 frame before sampling it.
             var poses: [(TimeInterval, Skeleton)] = []
@@ -126,18 +131,28 @@
         /// Reps with rests: amount 0 is the top position, 1 the bottom of a full rep.
         struct Schedule {
             let start: Double, tempo: Double, depths: [Double]
+            let end: Double
             init<G: RandomNumberGenerator>(
                 duration: Double,
                 repDepth: ClosedRange<Double>,
+                completeReps: Int? = nil,
                 using rng: inout G
             ) {
-                start = .random(in: 0.3 ... 1.2, using: &rng)
-                tempo = .random(in: 1.4 ... 3.2, using: &rng)
+                if let completeReps {
+                    precondition(completeReps > 0 && duration > 2)
+                    start = 1
+                    end = duration - 1
+                    tempo = (end - start) / Double(completeReps)
+                } else {
+                    start = .random(in: 0.3 ... 1.2, using: &rng)
+                    end = .infinity
+                    tempo = .random(in: 1.4 ... 3.2, using: &rng)
+                }
                 depths = (0 ..< 40).map { _ in .random(in: repDepth, using: &rng) }
             }
 
             func amount(at time: Double) -> (Double, Double) {
-                guard time > start else {
+                guard time > start, time < end else {
                     return (0, 0)
                 }
                 let rep = Int((time - start) / tempo)

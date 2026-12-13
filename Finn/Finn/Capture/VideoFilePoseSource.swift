@@ -87,19 +87,26 @@
             repeat {
                 guard
                     let track = try? await asset.loadTracks(withMediaType: .video).first,
-                    let composition = try? await AVVideoComposition.videoComposition(withPropertiesOf: asset),
+                    let transform = try? await track.load(.preferredTransform),
                     let reader = try? AVAssetReader(asset: asset) else {
                     return
                 }
-                let output = AVAssetReaderVideoCompositionOutput(
-                    videoTracks: [track],
-                    videoSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
-                )
-                output.videoComposition = composition
-                guard reader.canAdd(output) else {
-                    return
+                let settings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+                let provider: AVAssetReaderOutput.Provider<CMReadySampleBuffer<CMSampleBuffer.DynamicContent>>
+                if transform.isIdentity {
+                    // The generated fixtures are upright. Avoid a second video composition
+                    // pass on simulators where the compositor cannot deliver frames.
+                    let output = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
+                    guard reader.canAdd(output) else { return }
+                    provider = reader.outputProvider(for: output)
+                } else {
+                    guard let composition = try? await AVVideoComposition.videoComposition(withPropertiesOf: asset)
+                    else { return }
+                    let output = AVAssetReaderVideoCompositionOutput(videoTracks: [track], videoSettings: settings)
+                    output.videoComposition = composition
+                    guard reader.canAdd(output) else { return }
+                    provider = reader.outputProvider(for: output)
                 }
-                let provider = reader.outputProvider(for: output)
                 guard (try? reader.start()) != nil else {
                     return
                 }
@@ -142,6 +149,11 @@
                         }
                         yield(frame)
                     }
+                }
+                if !Task.isCancelled && start == nil {
+                    // Avoid a tight retry loop when the host cannot decode the fixture.
+                    print("Finn video replay received no frames. Reader error code \((reader.error as NSError?)?.code ?? 0)")
+                    return
                 }
                 reader.cancelReading()
             } while looping && !Task.isCancelled

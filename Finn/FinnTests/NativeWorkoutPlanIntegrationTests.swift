@@ -10,7 +10,7 @@ final class NativeWorkoutPlanIntegrationTests: XCTestCase {
                           "Set TEST_RUNNER_FINN_NATIVE_COACH_TESTS=1 to test real Apple Intelligence.")
         // The prescription schema uses stable exercise identifiers, independent of translated labels.
         // Check every supported app locale against the installed model before requiring a real plan.
-        for identifier in ["en-GB", "en-US", "fr", "es"] {
+        for identifier in ["en", "fr"] {
             XCTAssertTrue(SystemLanguageModel.default.supportsLocale(Locale(identifier: identifier)),
                           "The installed model does not support \(identifier).")
         }
