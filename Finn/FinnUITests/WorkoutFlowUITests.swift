@@ -292,7 +292,7 @@ final class WorkoutFlowUITests: XCTestCase {
                 ["If you turn on Save workouts", "Finn reads Health only", "Health keeps these workouts"]
             ),
             ("Optional audio", ["Finn says the countdown"]),
-            ("privacy.coach", ["Coach uses your question and saved set summaries."]),
+            ("privacy.coach", ["Coach uses your question, your conversation with Finn, your first-launch answers and saved set summaries."]),
             ("Optional explanation", ["On supported iPhones, Apple's on-device model"]),
         ]
         for (name, sentences) in sections {

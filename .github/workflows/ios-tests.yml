@@ -41,6 +41,8 @@ jobs:
           PY
           )
           echo "DEVICE_ID=$DEVICE_ID" >> "$GITHUB_ENV"
+          # Wait for SpringBoard before XCTest starts its accessibility session.
+          xcrun simctl bootstatus "$DEVICE_ID" -b
       - name: Test analysis and iPhone flows
         if: matrix.suite != 'replay'
         env:
@@ -97,7 +99,10 @@ jobs:
             ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
       - name: Test analysis and Coach logic without a simulator
         if: ${{ !cancelled() && matrix.suite == 'replay' }}
-        run: zsh tools/test_backend.sh
+        # Keep CPU-heavy live replays separate from the model timeout checks.
+        env:
+          FINN_COUNT_SWEEP: '1'
+        run: zsh tools/test_backend.sh --no-parallel
       - name: Replay generated workout videos through Vision
         timeout-minutes: 30
         if: ${{ !cancelled() && matrix.suite == 'replay' }}

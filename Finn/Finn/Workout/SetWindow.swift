@@ -47,8 +47,7 @@ nonisolated enum SetWindow {
         guard frames.count >= 2 else {
             return nil
         }
-        let side = trackedSide(frames, requirement: requirement)
-        guard let inPosition = positions(frames, requirement: requirement, side: side) else {
+        guard let inPosition = positions(frames, requirement: requirement) else {
             return nil
         }
         return activeRange(frames, inPosition: inPosition, standing: requirement.joints.contains(.hip)) {
@@ -62,8 +61,7 @@ nonisolated enum SetWindow {
     /// they went over the whole set four times.
     static func layout(_ frames: [PoseFrame], requirement: EvidenceRequirement)
         -> (range: ClosedRange<Int>?, spots: [Spot]?) {
-        let side = trackedSide(frames, requirement: requirement)
-        guard let inPosition = positions(frames, requirement: requirement, side: side)
+        guard let inPosition = positions(frames, requirement: requirement)
         else {
             return (nil, nil)
         }
@@ -164,8 +162,7 @@ nonisolated enum SetWindow {
     }
 
     static func spots(_ frames: [PoseFrame], requirement: EvidenceRequirement) -> [Spot]? {
-        let side = trackedSide(frames, requirement: requirement)
-        guard let inPosition = positions(frames, requirement: requirement, side: side) else {
+        guard let inPosition = positions(frames, requirement: requirement) else {
             return nil
         }
         return spots(frames, requirement: requirement, inPosition: inPosition)
@@ -180,6 +177,10 @@ nonisolated enum SetWindow {
         inPosition: [Bool]
     ) -> [Spot] {
         let reference: JointRole = requirement.joints.contains(.hip) ? .hip : .shoulder
+        // No unseen or displaced frames need a body-size comparison in a clear set.
+        if inPosition.allSatisfy({ $0 }) {
+            return Array(repeating: .inPosition, count: frames.count)
+        }
         let atSpot = frames.indices.filter { inPosition[$0] }
         let places = atSpot.compactMap { centreX(frames[$0], reference) }
         let torsos = atSpot.compactMap { torso(frames[$0]) }
@@ -237,31 +238,34 @@ nonisolated enum SetWindow {
     /// seen best over these frames, and its planted joint within `anchorRadius` of its usual place
     /// (the median of where it was seen). Nil when the planted joint was seen fewer than three times.
     static func positions(_ frames: [PoseFrame], requirement: EvidenceRequirement) -> [Bool]? {
-        positions(frames, requirement: requirement, side: trackedSide(frames, requirement: requirement))
-    }
-
-    /// `side` is `trackedSide` of these frames.
-    private static func positions(
-        _ frames: [PoseFrame],
-        requirement: EvidenceRequirement,
-        side: BodySide
-    ) -> [Bool]? {
-        let anchor = requirement.anchor.joint(on: side)
-        let anchors = frames.filter { visible($0, requirement: requirement, side: side) }
-            .compactMap { $0.joints[anchor] }
-        guard anchors.count >= 3 else {
-            return nil
+        let left = requirement.joints(on: .left)
+        let right = requirement.joints(on: .right)
+        var leftIndices: [Int] = []
+        var rightIndices: [Int] = []
+        for index in frames.indices where frames[index].athleteVisible {
+            let joints = frames[index].joints
+            if left.allSatisfy({ (joints[$0]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence }) {
+                leftIndices.append(index)
+            }
+            if right.allSatisfy({ (joints[$0]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence }) {
+                rightIndices.append(index)
+            }
         }
+        // Keep the same side throughout, preferring left for ties. Reuse visibility
+        // instead of resolving the required joints again for each pass.
+        let useRight = rightIndices.count > leftIndices.count
+        let indices = useRight ? rightIndices : leftIndices
+        let anchor = requirement.anchor.joint(on: useRight ? .right : .left)
+        let anchors = indices.compactMap { frames[$0].joints[anchor] }
+        guard anchors.count >= 3 else { return nil }
         let homeX = median(anchors.map(\.x))
         let homeY = median(anchors.map(\.y))
-        return frames.map { frame -> Bool in
-            guard
-                visible(frame, requirement: requirement, side: side),
-                let point = frame.joints[anchor] else {
-                return false
-            }
-            return abs(point.x - homeX) <= anchorRadius && abs(point.y - homeY) <= anchorRadius
+        var result = Array(repeating: false, count: frames.count)
+        for index in indices {
+            guard let point = frames[index].joints[anchor] else { continue }
+            result[index] = abs(point.x - homeX) <= anchorRadius && abs(point.y - homeY) <= anchorRadius
         }
+        return result
     }
 
     /// At least `settleShare` of the frames within `settleDuration` after (or before) `index`
@@ -294,13 +298,6 @@ nonisolated enum SetWindow {
         frame.athleteVisible && requirement.joints(on: side).allSatisfy { joint in
             (frame.joints[joint]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
         }
-    }
-
-    /// The side whose required joints are clear in more frames; left when they tie.
-    private static func trackedSide(_ frames: [PoseFrame], requirement: EvidenceRequirement) -> BodySide {
-        let left = frames.filter { visible($0, requirement: requirement, side: .left) }.count
-        let right = frames.filter { visible($0, requirement: requirement, side: .right) }.count
-        return right > left ? .right : .left
     }
 
     private static func median(_ values: [Double]) -> Double {

@@ -11,8 +11,15 @@ else
   trap 'rm -f "$binary"' EXIT
 fi
 
-xcrun swiftc -swift-version 6 -o "$binary" \
-  "$project_root/tools/replay/ReplayVideo.swift" \
+entry=ReplayVideo
+flags=()
+if [[ "${1:-}" == "--benchmark" ]]; then
+  entry=Benchmark
+  flags=(-O -whole-module-optimization)
+  shift
+fi
+xcrun swiftc -swift-version 6 "${flags[@]}" -o "$binary" \
+  "$project_root/tools/replay/$entry.swift" \
   "$project_root/Finn/Finn/Workout/WorkoutModels.swift" \
   "$project_root/Finn/Finn/Workout/ExerciseDefinition.swift" \
   "$project_root/Finn/Finn/Workout/EvidenceGate.swift" \

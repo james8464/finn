@@ -98,7 +98,6 @@ nonisolated enum ExerciseAnalyzer {
         // walking to the spot and back to the phone is not part of the set, for either count: the
         // replay tool then gives what the iPhone gives, which trims before calling.
         let frames = trimsToSet ? SetWindow.active(frames, requirement: definition.evidence) : frames
-        let sideView = analyseSideView(frames, as: definition, viewCheck: viewCheck)
         // the push-up rubric reads the elbow, which needs a side view with the whole arm in the
         // picture. Filmed from the front, or close enough to cut the arm off, the shoulders still
         // show how many times the person went down. The squat rubric reads the hip against the
@@ -115,6 +114,19 @@ nonisolated enum ExerciseAnalyzer {
             trunkCount = analyseHips
         default:
             trunkCount = nil
+        }
+        let sideView: (outcome: AnalysisOutcome, diagnostics: MovementDiagnostics?)
+        switch EvidenceGate.evaluate(frames, requirement: definition.evidence, allowsPartial: true) {
+        case .accepted(let side, let partial):
+            sideView = analyseSideView(frames, as: definition, viewCheck: viewCheck, side: side, partial: partial)
+        case .reject(let reason):
+            // Only build a refusal (including joint coverage and gap details) if it will be used.
+            if let fallback = trunkCount?(frames), case .analyzed(let analysis) = fallback.outcome,
+               !analysis.reps.isEmpty {
+                return fallback
+            }
+            let refusal = EvidenceGate.explanation(for: reason, frames: frames, requirement: definition.evidence)
+            return (.insufficientView(refusal), nil)
         }
         guard let trunkCount else {
             return sideView
@@ -137,21 +149,11 @@ nonisolated enum ExerciseAnalyzer {
     private static func analyseSideView(
         _ frames: [PoseFrame],
         as definition: ExerciseDefinition,
-        viewCheck: ViewCheckPolicy
+        viewCheck: ViewCheckPolicy,
+        side: BodySide,
+        partial: PartialVisibility?
     )
         -> (outcome: AnalysisOutcome, diagnostics: MovementDiagnostics?) {
-        let side: BodySide
-        let partial: PartialVisibility?
-        switch EvidenceGate.evaluate(frames, requirement: definition.evidence, allowsPartial: true) {
-        case .accepted(let acceptedSide, let visibility):
-            side = acceptedSide
-            partial = visibility
-        case .reject(let reason):
-            let refusal = EvidenceGate.explanation(
-                for: reason, frames: frames, requirement: definition.evidence
-            )
-            return (.insufficientView(refusal), nil)
-        }
         // without 3D estimates (simulator, older devices, switched off) this check does not run.
         // Only a clearly frontal view held for several seconds refuses the set; an angled one is
         // measured and the result suggests turning a little.
@@ -529,20 +531,18 @@ nonisolated enum ExerciseAnalyzer {
     /// Empty when the torso is never seen, so the scale is unknown.
     private static func hipSamples(_ frames: [PoseFrame]) -> [Sample] {
         func centre(_ frame: PoseFrame, _ role: JointRole) -> (x: Double, y: Double, confidence: Double)? {
-            let points = [BodySide.left, .right].compactMap { side -> JointPoint? in
-                frame.joints[role.joint(on: side)].flatMap {
-                    $0.confidence >= EvidenceRubric.minimumJointConfidence ? $0 : nil
-                }
+            var x = 0.0, y = 0.0, count = 0.0
+            var confidence = 1.0
+            for side in [BodySide.left, .right] {
+                guard let point = frame.joints[role.joint(on: side)],
+                      point.confidence >= EvidenceRubric.minimumJointConfidence else { continue }
+                x += point.x
+                y += point.y
+                confidence = min(confidence, point.confidence)
+                count += 1
             }
-            guard !points.isEmpty else {
-                return nil
-            }
-            let count = Double(points.count)
-            return (
-                points.map(\.x).reduce(0, +) / count,
-                points.map(\.y).reduce(0, +) / count * frame.aspectRatio,
-                points.map(\.confidence).min() ?? 0
-            )
+            guard count > 0 else { return nil }
+            return (x / count, y / count * frame.aspectRatio, confidence)
         }
         struct Reading {
             let time: TimeInterval
