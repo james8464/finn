@@ -589,10 +589,8 @@ final class WorkoutFlowUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Comparison note"].exists)
         XCTAssertFalse(app.staticTexts["Worded with Apple Intelligence"].exists)
         capture(app, name: "Reworded comparison")
-        // Scrolling can collapse the toolbar on compact displays.
         let done = app.buttons["result.done"]
-        if !done.isHittable { app.swipeDown() }
-        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertTrue(done.isHittable, "Finishing a session stays available after scrolling")
         done.tap()
         XCTAssertTrue(app.buttons["Start a set"].waitForExistence(timeout: 5))
         app.openFromHome("History")

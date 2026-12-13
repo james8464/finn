@@ -25,7 +25,7 @@ Choose one of six exercises:
 | **Side-view** | Squat, push-up, static lunge, stiff-leg deadlift |
 | **Shoulder-movement** | Pull-ups, bar muscle-ups |
 
-The camera shows framing and a pose overlay, counts reps live, and supports manual or hands-free sets. The white Stop set button ends the set. Done on the result screen finishes the session. Counts and selected observations can be spoken through the system audio route. When one camera review catches up on several reps, the iPhone and Watch show a measured technique cue ahead of count encouragement. Count encouragement uses fixed wording so it does not delay personalisation of the next technique cue.
+The camera shows framing and a pose overlay, counts reps live, and supports manual or hands-free sets. The white Stop set button ends the set. The white action below the result starts another set or returns to the guided workout. Done stays below the results while you scroll and finishes the session. Counts and selected observations can be spoken through the system audio route. When one camera review catches up on several reps, the iPhone and Watch show a measured technique cue ahead of count encouragement. Count encouragement uses fixed wording so it does not delay personalisation of the next technique cue.
 
 The counter follows one side for the set. If the best-covered side has a tracking gap or a drifting anchor, Finn checks the other side against the same limits. A complete return can count on the final frame. A pause followed by a deeper bend stays within the same rep. Squats counted from hips and push-ups counted from shoulders are saved without posture advice or range comparisons.
 

@@ -1964,17 +1964,22 @@ struct ContentView: View {
         }
         .clipped()
 
-            VStack(spacing: 8) {
-                if dynamicTypeSize.isAccessibilitySize {
-                    Button {
-                        observationSpeaker.stop()
-                        Task { await model.finishSession() }
-                    } label: {
-                        Text("Done").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 12))
+            layout {
+                Button {
+                    observationSpeaker.stop()
+                    Task { await model.finishSession() }
+                } label: {
+                    Text("Done")
+                        .fixedSize(horizontal: true, vertical: true)
+                        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
                 }
+                .buttonStyle(.bordered)
+                .tint(.white)
+                .controlSize(.large)
+                .accessibilityIdentifier("result.done")
                 Button {
                     observationSpeaker.stop()
                     if let guided = guidedWorkout, guided.isComplete {
@@ -1990,14 +1995,14 @@ struct ContentView: View {
                         Task { await model.startPreview() }
                     }
                 } label: {
-                    Text(guidedWorkout == nil ? retakeLabel : guidedWorkout?.isComplete == true
-                         ? LocalizedStringKey("Finish guided workout") : LocalizedStringKey("Return to workout"))
-                        .foregroundStyle(.black)
+                    WrappingText(text: resultActionTitle, weight: .semibold, colour: .black, alignment: .center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(AppPageStyle.action)
+                .tint(.white)
                 .controlSize(.large)
+                .accessibilityLabel(Text(resultActionTitle))
                 .accessibilityIdentifier(guidedWorkout == nil ? "result.nextSet" : "guided.resume")
             }
             .padding(.horizontal, 20)
@@ -2030,22 +2035,6 @@ struct ContentView: View {
                     }
                     .accessibilityLabel("Observation options")
                     .accessibilityIdentifier("result.observationOptions")
-                }
-            }
-            if !dynamicTypeSize.isAccessibilitySize {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        observationSpeaker.stop()
-                        Task { await model.finishSession() }
-                    } label: {
-                        Text("Done")
-                            .font(.body.weight(.semibold))
-                            .fixedSize()
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("result.done")
                 }
             }
         }
@@ -2151,10 +2140,14 @@ struct ContentView: View {
         }
     }
 
-    private var retakeLabel: LocalizedStringKey {
-        if case .insufficientView = model.result { return "Retake set" }
-        if case .measured(_, let cue) = model.result, cue != nil { return "Try this next set" }
-        return "Try another set"
+    private var resultActionTitle: String {
+        if let guidedWorkout {
+            return guidedWorkout.isComplete
+                ? String(localized: "Finish guided workout") : String(localized: "Return to workout")
+        }
+        if case .insufficientView = model.result { return String(localized: "Retake set") }
+        if case .measured(_, let cue) = model.result, cue != nil { return String(localized: "Try this next set") }
+        return String(localized: "Try another set")
     }
 
     private func nextAction(_ text: String) -> some View {
