@@ -128,6 +128,7 @@ extension CoachEngine {
 /// what one model turn produced
 nonisolated enum CoachTurnOutcome: Sendable {
     case text(String)
+    case acknowledgement
     /// the model's safety rules stopped it; Finn says so in its own words
     case declined
 }
@@ -188,6 +189,18 @@ final class CoachResponder {
         let draft = CoachReplyDraft()
         let outcome = await generation.response(timeout: timeout) { [language] in
             do {
+                // Acknowledgements need no workout data. Validate the whole reply before exposing
+                // any draft, including a partial reply left over on timeout. Both attempts share one deadline.
+                if FoundationModelsCoachPrompt.isAcknowledgement(question) {
+                    for _ in 0 ..< 2 {
+                        try Task.checkCancellation()
+                        let reply = try await engine.reply(to: question, context: context, history: history, language: language)
+                        if Self.acceptsAcknowledgement(reply, history: history) {
+                            return .text(reply)
+                        }
+                    }
+                    return .acknowledgement
+                }
                 let text = try await engine.streamReply(
                     to: question,
                     context: context,
@@ -211,6 +224,8 @@ final class CoachResponder {
             if !reply.isEmpty {
                 return CoachMessage(role: .coach, text: reply, engine: engine.kind)
             }
+        case .acknowledgement?:
+            return CoachMessage(role: .coach, text: String(localized: "OK"), engine: .fallback)
         case .declined?:
             return CoachMessage(role: .coach, text: CoachFallback.declined(language: language), engine: .fallback)
         case nil:
@@ -226,6 +241,18 @@ final class CoachResponder {
             text: CoachFallback.reply(to: question, context: context, language: language),
             engine: .fallback
         )
+    }
+
+    private static func acceptsAcknowledgement(_ text: String, history: [CoachMessage]) -> Bool {
+        let reply = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !reply.isEmpty, !reply.contains(where: { $0.isNumber }) else { return false }
+        let claims = #"\b(sets?|séries?|reps?|répétitions?|repetitions?)\b"#
+        guard reply.range(of: claims, options: .regularExpression) == nil else { return false }
+        let prior = history.filter { $0.role == .coach && $0.engine != nil }
+        guard !prior.isEmpty else { return true }
+        let greeting = #"^(hey|hi|hello|salut|bonjour|coucou)\b"#
+        guard reply.range(of: greeting, options: .regularExpression) == nil else { return false }
+        return !prior.contains { $0.text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == reply }
     }
 
     /// no model can run: say why, when an engine knows, then answer from the saved observations

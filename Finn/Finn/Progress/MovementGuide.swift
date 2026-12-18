@@ -16,8 +16,12 @@ struct MovementAnimationCard: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if !reduceMotion {
-                    Button(playsIllustration ? "Pause" : "Play") {
+                    Button {
                         playsIllustration.toggle()
+                    } label: {
+                        Text(playsIllustration ? "Pause" : "Play")
+                            .frame(minWidth: 48, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .font(.subheadline)
                     .accessibilityIdentifier("posture.playback")

@@ -67,6 +67,7 @@ struct CoachComposerField: UIViewRepresentable {
             editor.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             placeholder.text = String(localized: "Message Finn")
             placeholder.font = editor.font
+            placeholder.numberOfLines = 0
             placeholder.adjustsFontForContentSizeCategory = true
             placeholder.textColor = UIColor(HomeStyle.supportingText)
             placeholder.isUserInteractionEnabled = false
@@ -114,9 +115,10 @@ struct CoachComposerField: UIViewRepresentable {
         func height(for width: CGFloat) -> CGFloat {
             let textWidth = max(1, width - 44 - 10 - 28)
             let lineHeight = editor.font?.lineHeight ?? 22
-            let measured = editor.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude))
-                .height
-            return ceil(max(44, min(max(lineHeight, measured), lineHeight * 4) + 20))
+            let available = CGSize(width: textWidth, height: .greatestFiniteMagnitude)
+            let measured = min(editor.sizeThatFits(available).height, lineHeight * 4)
+            let hint = placeholder.isHidden ? 0 : placeholder.sizeThatFits(available).height
+            return ceil(max(44, max(lineHeight, measured, hint) + 20))
         }
 
         func refresh(isAnswering: Bool) {

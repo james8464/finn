@@ -192,6 +192,32 @@ final class DashboardUITests: XCTestCase {
     }
 
     @MainActor
+    func testMovementPlaybackTargetsInEnglishAndFrench() {
+        continueAfterFailure = false
+        for (language, play) in [("en", "Play"), ("fr", "Lire")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-finn-ui-demo", "-finn-open", "progress", "-AppleLanguages", "(\(language))"]
+            app.launch()
+            let playback = app.buttons["posture.playback"]
+            XCTAssertTrue(playback.waitForExistence(timeout: 8))
+            for label in ["Pause", play] {
+                XCTAssertEqual(playback.label, label)
+                XCTAssertGreaterThanOrEqual(playback.frame.width, 44)
+                XCTAssertGreaterThanOrEqual(playback.frame.height, 44)
+                if label == play {
+                    let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                    image.name = "Paused movement \(language)"
+                    image.lifetime = .keepAlways
+                    add(image)
+                }
+                playback.tap()
+            }
+            XCTAssertEqual(playback.label, "Pause")
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testFrenchDashboardUsesFrenchForMainActionsAndEmptyState() {
         let app = XCUIApplication()
         app.launchArguments = ["-finn-ui-demo", "-AppleLanguages", "(fr)",

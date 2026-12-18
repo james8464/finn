@@ -136,10 +136,9 @@ final class ScreenTourUITests: XCTestCase {
         XCTAssertTrue(app.buttons["home.start"].waitForExistence(timeout: 8))
         Thread.sleep(forTimeInterval: 1)
         save("15-accueil-apres-une-serie")
-        open(app, "History")
-        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+        app.openFromHome("History")
         save("history-demo-saved-set")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.goBack()
         app.selectTab("Coach")
         XCTAssertTrue(app.textViews["coach.field"].waitForExistence(timeout: 5))
         save("coach-demo-saved-set")
@@ -151,17 +150,15 @@ final class ScreenTourUITests: XCTestCase {
         app.launch()
         app.openWorkoutTab()
         XCTAssertTrue(app.buttons["home.start"].waitForExistence(timeout: 8))
-        open(app, "Options")
-        XCTAssertTrue(app.navigationBars["Options"].waitForExistence(timeout: 5))
+        app.openFromHome("Options")
         Thread.sleep(forTimeInterval: 0.6)
         save("12-options")
-        open(app, "Privacy")
-        XCTAssertTrue(app.navigationBars["Privacy"].waitForExistence(timeout: 5))
+        app.goBack()
+        app.openFromHome("Privacy")
         Thread.sleep(forTimeInterval: 0.6)
         save("13-confidentialite")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        open(app, "History")
-        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+        app.goBack()
+        app.openFromHome("History")
         Thread.sleep(forTimeInterval: 0.6)
         save("14-historique")
     }
@@ -202,16 +199,6 @@ final class ScreenTourUITests: XCTestCase {
     }
 
     // MARK: - Helpers
-
-    /// opens History, Options or Privacy from the first screen's More menu
-    @MainActor
-    private func open(_ app: XCUIApplication, _ label: String) {
-        app.returnToWorkoutRoot()
-        app.buttons["home.more"].tap()
-        let item = app.buttons[label].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 3))
-        item.tap()
-    }
 
     /// the whole screen, system sheets included
     @MainActor

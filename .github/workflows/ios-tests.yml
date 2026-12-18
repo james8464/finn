@@ -24,7 +24,9 @@ jobs:
     # Separate machines isolate UI state; tests stay sequential within each simulator.
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Select iOS 27 iPhone simulator
         if: matrix.suite != 'replay'
         run: |
@@ -69,19 +71,6 @@ jobs:
             -jobs 2 \
             -collect-test-diagnostics never \
             CODE_SIGNING_ALLOWED=NO
-      - name: Show failed test messages
-        if: failure() && matrix.suite != 'replay'
-        run: |
-          # The xcodebuild summary names failing tests without saying why; the result bundle does.
-          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Finn.xcresult" > "$RUNNER_TEMP/summary.json" || exit 0
-          python3 - "$RUNNER_TEMP/summary.json" <<'PY'
-          import json, sys
-          summary = json.load(open(sys.argv[1]))
-          for failure in summary.get("testFailures", []):
-              name = failure.get("testIdentifierString") or failure.get("testName")
-              print("::error title={}::{}".format(name, failure.get("failureText", "").replace("\n", " ")))
-              print(json.dumps(failure, indent=2))
-          PY
       - name: Check Release startup and navigation
         if: ${{ !cancelled() && matrix.suite == 'analysis' }}
         run: |
@@ -97,6 +86,25 @@ jobs:
             -collect-test-diagnostics never \
             -only-testing:FinnUITests/DashboardUITests/testProductionLaunchRendersAllTabsAndDestinations \
             ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+      - name: Show failed test messages
+        if: failure() && matrix.suite != 'replay'
+        run: |
+          # Print both summaries before the potentially large result bundles are uploaded.
+          for build in Finn Finn-Release; do
+            bundle="$RUNNER_TEMP/$build.xcresult"
+            [[ -d "$bundle" ]] || continue
+            summary="$RUNNER_TEMP/$build-summary.json"
+            xcrun xcresulttool get test-results summary --path "$bundle" > "$summary" || continue
+            python3 - "$summary" <<'PY'
+          import json, sys
+          summary = json.load(open(sys.argv[1]))
+          for failure in summary.get("testFailures", []):
+              message = failure.get("failureText") or "Test failed"
+              name = failure.get("testIdentifierString") or failure.get("testName")
+              detail = f"{name}: {message}".replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error::{detail}")
+          PY
+          done
       - name: Test analysis and Coach logic without a simulator
         if: ${{ !cancelled() && matrix.suite == 'replay' }}
         # Keep CPU-heavy live replays separate from the model timeout checks.
@@ -106,23 +114,24 @@ jobs:
       - name: Replay generated workout videos through Vision
         timeout-minutes: 30
         if: ${{ !cancelled() && matrix.suite == 'replay' }}
+        shell: bash
         run: tools/replay/test_generated_videos.sh 2>&1 | tee "$RUNNER_TEMP/replay.log"
       - name: Test validation scorer
         if: ${{ !cancelled() && matrix.suite == 'replay' }}
         run: python3 -m unittest discover -s docs/validation -p 'test_*.py'
       - name: Upload failed test report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: finn-test-report-${{ matrix.suite }}
           path: |
             ${{ runner.temp }}/Finn.xcresult
             ${{ runner.temp }}/Finn-Release.xcresult
-            ${{ runner.temp }}/summary.json
+            ${{ runner.temp }}/*-summary.json
             ${{ runner.temp }}/replay.log
           if-no-files-found: ignore
           retention-days: 3
-          compression-level: 9
+          compression-level: 1
 
   # Preserve the original required check name while reporting all independent suites.
   simulator:

@@ -570,6 +570,43 @@ struct CoachTests {
                                                  language: .english).instructions.hasSuffix("Saved sets: no saved sets yet."))
     }
 
+    @Test func acknowledgementsNeverStreamInventedSets() async {
+        for (language, message, claim) in [(CoachLanguage.english, "OK!", "You did twelve reps."),
+                                           (.french, "Ça va bien", "Tu as enregistré le set 1 avec 12 répétitions.")] {
+            let engine = StreamingCoachEngine(parts: ["…", claim])
+            let responder = CoachResponder(selector: CoachEngineSelector(engines: [engine]), language: language)
+            var drafts: [String] = []
+            let answer = await responder.answer(message, context: CoachContext(facts: []), history: []) {
+                drafts.append($0)
+            }
+            #expect(drafts.isEmpty)
+            #expect(answer.engine == .fallback)
+            #expect(answer.text == "OK")
+        }
+        #expect(!FoundationModelsCoachPrompt.isAcknowledgement("OK, how many reps?"))
+        #expect(!FoundationModelsCoachPrompt.isAcknowledgement("Merci, et ma dernière série ?"))
+    }
+
+    @Test func onlyAnAnsweredTurnStartsAContinuation() {
+        let context = CoachContext.make(history: [])
+        let welcome = CoachMessage(role: .coach, text: "Welcome")
+        let person = CoachMessage(role: .person, text: "Can we talk?")
+        let reply = CoachMessage(role: .coach, text: "Of course.", engine: .onDevice)
+        for language in [CoachLanguage.english, .french] {
+            func prompt(_ messages: [CoachMessage]) -> CoachPrompt {
+                FoundationModelsCoachPrompt.make(question: "And you?", context: context,
+                                                 history: messages, language: language)
+            }
+            #expect(prompt([welcome]).instructions == prompt([]).instructions)
+            #expect(prompt([welcome, person]).instructions == prompt([]).instructions)
+            let followUp = prompt([welcome, person, reply])
+            #expect(followUp.instructions.contains("Continue the conversation"))
+            #expect(!followUp.instructions.contains("greet them briefly"))
+            #expect(followUp.turns.map(\.text) == [person.text, reply.text])
+            #expect(followUp.question == "And you?")
+        }
+    }
+
     /// turns alternate and start with the person, as a session expects; a question left without
     /// an answer is merged away, since the person asks again now
     @Test func turnsAlternateAndStartWithThePerson() {

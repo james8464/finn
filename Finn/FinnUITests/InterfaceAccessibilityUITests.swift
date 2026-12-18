@@ -58,6 +58,32 @@ final class InterfaceAccessibilityUITests: XCTestCase {
         return app
     }
 
+    @MainActor func testOptionsInEnglishAndFrench() throws {
+        try requireCaptureDirectory()
+        for language in ["en", "fr"] {
+            let app = launch(large: false, extra: ["-finn-open", "options", "-AppleLanguages", "(\(language))"])
+            XCTAssertTrue(app.descendants(matching: .any)["options.hapticFeedback"].waitForExistence(timeout: 8))
+            try options(app, prefix: language)
+            app.terminate()
+        }
+    }
+
+    @MainActor private func options(_ app: XCUIApplication, prefix: String) throws {
+        try check(app, "\(prefix)-06-options-top")
+        // A fast swipe can skip exercise recognition entirely on compact screens.
+        let language = app.descendants(matching: .any)["options.language"]
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.78))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.45))
+        for index in 1 ... 8 {
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            try check(app, "\(prefix)-07-options-\(index)")
+            if language.exists && language.isHittable { break }
+        }
+        XCTAssertTrue(language.exists && language.isHittable)
+        app.swipeUp()
+        try check(app, "\(prefix)-08-options-bottom")
+    }
+
     @MainActor private func supportingScreens(large: Bool) throws {
         try requireCaptureDirectory()
         let prefix = large ? "large" : "regular"
@@ -83,7 +109,7 @@ final class InterfaceAccessibilityUITests: XCTestCase {
             if id == "home.posture" {
                 app.selectTab("Home")
             } else {
-                app.navigationBars.buttons.element(boundBy: 0).tap()
+                app.goBack()
             }
         }
         try check(app, "\(prefix)-04-home-bottom")
@@ -97,12 +123,8 @@ final class InterfaceAccessibilityUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         try check(app, "\(prefix)-05-settings")
         app.buttons["Options"].tap()
-        try check(app, "\(prefix)-06-options-top")
-        app.swipeUp()
-        try check(app, "\(prefix)-07-options-middle")
-        app.swipeUp()
-        try check(app, "\(prefix)-08-options-bottom")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        try options(app, prefix: prefix)
+        app.goBack()
         app.buttons["Privacy"].tap()
         try check(app, "\(prefix)-09-privacy-top")
         for index in 1 ... 3 {
@@ -128,7 +150,7 @@ final class InterfaceAccessibilityUITests: XCTestCase {
     @MainActor private func welcomeAndDemo(large: Bool) throws {
         try requireCaptureDirectory()
         let prefix = large ? "large" : "regular"
-        let app = launch(large: large, extra: ["-finn-ui-onboarding"])
+        let app = launch(large: large, extra: ["-finn-ui-onboarding", "-finn-ui-demo-purchase"])
         let welcome = app.buttons["onboarding.welcome.continue"]
         XCTAssertTrue(welcome.waitForExistence(timeout: 8))
         try check(app, "\(prefix)-19-welcome")
@@ -165,9 +187,18 @@ final class InterfaceAccessibilityUITests: XCTestCase {
             }
             app.buttons["onboarding.continue"].tap()
         }
+        let coach = app.buttons["onboarding.coach.finn"]
+        XCTAssertTrue(coach.waitForExistence(timeout: 8))
+        coach.tap()
+        app.buttons["onboarding.continue"].tap()
+        let summary = app.buttons["summary.continue"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 12))
+        summary.tap()
         XCTAssertTrue(app.buttons["plan.skip"].waitForExistence(timeout: 8))
         try check(app, "\(prefix)-24-plan")
-        app.buttons["plan.skip"].tap()
+        // The free path opens Try Finn. Only the simulated purchase leads to About You.
+        app.buttons["plan.annual"].tap()
+        app.buttons["plan.continue"].tap()
         let access = app.buttons["aboutYou.access"]
         XCTAssertTrue(access.waitForExistence(timeout: 8))
         try check(app, "\(prefix)-25-about-you")
@@ -217,7 +248,7 @@ final class InterfaceAccessibilityUITests: XCTestCase {
         app.scrollViews.firstMatch.swipeUp()
         try check(app, "\(prefix)-34-result-end")
         app.buttons["Done"].tap()
-        app.selectTab("Progress")
+        app.openFromHome("History")
         try check(app, "\(prefix)-35-history")
         let session = app.buttons["history.session"].firstMatch
         for _ in 0 ..< 8 where !session.isHittable {
