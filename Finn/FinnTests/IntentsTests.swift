@@ -10,7 +10,7 @@ nonisolated struct IntentsTests {
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
-        calendar.locale = Locale(identifier: "en_GB")
+        calendar.locale = Locale(identifier: "en")
         return calendar
     }()
 
@@ -91,18 +91,18 @@ nonisolated struct IntentsTests {
         let report = LastSetReport.latest(in: sessions([set(reps: 8, minutesAgo: 20, observation: note)]))!
         let spoken = report.spoken(now: Self.now, calendar: Self.calendar)
         #expect(spoken ==
-            "Your last set in Finn: Squat, 8 measured reps, today at 09:40. Finn noted: \(note)")
+            "Your last set in Finn: Squat, 8 measured reps, today at 9:40\u{202F}AM. Finn noted: \(note)")
     }
 
     @Test func singleRepAndYesterdayAreWorded() {
         let report = LastSetReport.latest(in: sessions([set(.pushUp, reps: 1, minutesAgo: 60 * 20)]))!
         #expect(report.repsText == "1 measured rep")
-        #expect(report.whenText(now: Self.now, calendar: Self.calendar) == "yesterday at 14:00")
+        #expect(report.whenText(now: Self.now, calendar: Self.calendar) == "yesterday at 2:00\u{202F}PM")
     }
 
     @Test func olderSetsNameTheDay() {
         let report = LastSetReport.latest(in: sessions([set(minutesAgo: 60 * 24 * 3)]))!
-        #expect(report.whenText(now: Self.now, calendar: Self.calendar) == "12 Oct at 10:00")
+        #expect(report.whenText(now: Self.now, calendar: Self.calendar) == "Oct 12 at 10:00\u{202F}AM")
     }
 
     @Test func reportUsesTheSuppliedTimeZoneForBothDateAndClock() {
@@ -110,19 +110,19 @@ nonisolated struct IntentsTests {
         var calendar = Self.calendar
         calendar.timeZone = TimeZone(secondsFromGMT: -12 * 3_600)!
         // This set falls on the previous calendar day in this zone.
-        #expect(report.whenText(now: Self.now, calendar: calendar) == "11 Oct at 20:00")
+        #expect(report.whenText(now: Self.now, calendar: calendar) == "Oct 11 at 8:00\u{202F}PM")
     }
 
     @Test func formattingUsesTheRequestedTimeZoneForDayAndTime() {
         var calendar = Self.calendar
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         let recent = LastSetReport.latest(in: sessions([set(minutesAgo: 5)]))!
-        #expect(recent.whenText(now: Self.now, calendar: calendar) == "today at 07:55")
+        #expect(recent.whenText(now: Self.now, calendar: calendar) == "today at 7:55\u{202F}AM")
 
         // This instant is 12 October in UTC, but 13 October in Paris.
         let older = LastSetReport.latest(in: sessions([set(minutesAgo: 60 * 56.5)]))!
-        #expect(older.whenText(now: Self.now, calendar: calendar) == "12 Oct at 23:30")
-        #expect(older.whenText(now: Self.now, calendar: Self.calendar) == "13 Oct at 01:30")
+        #expect(older.whenText(now: Self.now, calendar: calendar) == "Oct 12 at 11:30\u{202F}PM")
+        #expect(older.whenText(now: Self.now, calendar: Self.calendar) == "Oct 13 at 1:30\u{202F}AM")
     }
 
     @Test func noObservationIsSaidPlainly() {
@@ -130,7 +130,7 @@ nonisolated struct IntentsTests {
         #expect(report.observation == nil)
         #expect(report.spoken(now: Self.now, calendar: Self.calendar)
             ==
-            "Your last set in Finn: Squat, 8 measured reps, today at 09:55. No clear observation in that set.")
+            "Your last set in Finn: Squat, 8 measured reps, today at 9:55\u{202F}AM. No clear observation in that set.")
     }
 
     @Test func dismissedObservationIsNotRepeated() {

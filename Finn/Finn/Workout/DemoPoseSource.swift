@@ -53,13 +53,16 @@
             setNumber += 1
             let currentSet = setNumber
             let currentExercise = exercise
+            // Let transient technique cues stay on screen for the real interval between reps.
+            // Other demos intentionally fast-forward to the completed set.
+            let delay: Duration = formFault ? .milliseconds(100) : .milliseconds(25)
             feedTask = Task { @MainActor [weak self] in
                 let framesPerRep = currentExercise == .stiffLegDeadlift ? 25 : 20
                 for index in 0 ... (6 * framesPerRep) {
                     guard !Task.isCancelled else {
                         return
                     }
-                    try? await Task.sleep(for: .milliseconds(25))
+                    try? await Task.sleep(for: delay)
                     self?.continuation?.yield(Self.frame(
                         index: index,
                         setNumber: currentSet,

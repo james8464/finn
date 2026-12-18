@@ -108,6 +108,30 @@ struct PartialVisibilityTests {
 
 @MainActor
 struct PartialVisibilitySessionTests {
+    @Test func hipOnlyCountSurvivesReloadWithoutRangeAdvice() async throws {
+        let source = PartialTestSource()
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = LocalSessionStore(url: directory.appending(path: "sessions.json"))
+        let defaults = try #require(UserDefaults(suiteName: "FinnHipOnly-\(UUID())"))
+        let model = WorkoutSessionModel(source: source, store: store, preferences: FinnPreferences(defaults: defaults))
+        model.recognisesExercise = false
+        await model.startPreview()
+        await model.beginSet(countdown: 0)
+        for frame in PartialVisibilityTests.squats(missingKneeEvery: 2) {
+            source.emit(frame)
+        }
+        await model.endSet()
+
+        let history = try store.load()
+        let saved = try #require(history.first?.sets.first)
+        #expect(saved.analysis.reps.count == 6)
+        #expect(saved.analysis.rubricVersion == ExerciseDefinition.squatTrunk.rubricVersion)
+        #expect(saved.rangeComparisonSupported == false)
+        #expect(saved.formMeasurements == nil)
+        #expect(saved.cue == nil)
+    }
+
     @Test func aPartlyVisibleSetIsSavedWithoutAdviceOrComparison() async throws {
         let source = PartialTestSource()
         let defaults = try #require(UserDefaults(suiteName: "FinnPartial-\(UUID())"))

@@ -113,15 +113,22 @@ final class SkeletonOverlayUITests: XCTestCase {
         app.launch()
         app.openWorkoutTab()
         app.buttons["Start a set"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["camera.skeleton"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["camera.skeleton"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["Ankle not clear: step back or add light"].waitForExistence(timeout: 4))
         XCTAssertFalse(app.staticTexts["Hip, knee and ankle visible"].exists)
         app.buttons["Start set"].tap()
-        Thread.sleep(forTimeInterval: 12)
-        app.buttons["Stop set"].tap()
-        let outcome = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "measured reps"))
-            .firstMatch
+        // Start timing after the countdown. The fixture runs for 12.5 seconds,
+        // and the simulator can take several seconds to start decoding.
+        let stop = app.buttons["Stop set"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 15)
+        stop.tap()
+        let outcome = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label MATCHES %@", "[0-9]+ measured reps"
+        )).firstMatch
         XCTAssertTrue(outcome.waitForExistence(timeout: 15))
+        print("FINN_VIDEO_OCCLUDED_RESULT \(outcome.label)")
+        XCTAssertEqual(outcome.label, "6 measured reps")
         XCTAssertFalse(app.staticTexts["Couldn’t assess this set"].exists)
         attachScreenshot(named: "Covered feet counted from the hips")
     }

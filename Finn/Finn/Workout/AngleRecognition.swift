@@ -54,7 +54,10 @@ nonisolated enum AngleRecognizer {
     /// muscle-up windows vote together as one family; the set is a muscle-up when at least a
     /// quarter of that family's windows saw the shoulders pass above the hands.
     static func mergingHangingWindows(_ predictions: [ClassifierPrediction]) -> [ClassifierPrediction] {
-        let family = predictions.filter { $0.label == "pull_up" || $0.label == "muscle_up" }
+        let family = predictions.filter {
+            $0.confidence >= ExerciseRecognizer.minimumWindowConfidence
+                && ($0.label == "pull_up" || $0.label == "muscle_up")
+        }
         guard !family.isEmpty else {
             return predictions
         }

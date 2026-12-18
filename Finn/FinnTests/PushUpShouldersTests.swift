@@ -65,7 +65,7 @@ nonisolated struct PushUpShouldersTests {
             return
         }
         #expect(analysis.reps.count == 8)
-        #expect(analysis.rubricVersion == "push-up-shoulders-v3")
+        #expect(analysis.rubricVersion == "push-up-shoulders-v4")
         #expect(analysis.reps.allSatisfy { $0.postureValue == nil })
     }
 

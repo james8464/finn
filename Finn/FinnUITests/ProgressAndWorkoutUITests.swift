@@ -183,9 +183,9 @@ final class ProgressAndWorkoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["home.start"].waitForExistence(timeout: 3))
         app.buttons["home.privacy"].tap()
         XCTAssertTrue(app.navigationBars["Privacy"].waitForExistence(timeout: 3))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.goBack()
         XCTAssertTrue(app.buttons["home.start"].waitForExistence(timeout: 3))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.goBack()
         XCTAssertTrue(app.buttons["workout.launch"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["home.more"].exists)
     }

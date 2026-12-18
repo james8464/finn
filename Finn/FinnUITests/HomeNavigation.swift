@@ -8,7 +8,8 @@ extension XCUIApplication {
             if element.exists && element.isHittable {
                 return
             }
-            swipeUp()
+            // A fast flick can jump past an entire section on a short screen.
+            swipeUp(velocity: .slow)
         }
         XCTAssertTrue(element.exists && element.isHittable, "Control could not be reached: \(element)")
     }
@@ -98,9 +99,19 @@ extension XCUIApplication {
         guard !buttons["home.more"].waitForExistence(timeout: 1) else {
             return
         }
-        let back = navigationBars.buttons.element(boundBy: 0)
-        if back.exists {
+        if buttons["home.start"].exists || buttons["BackButton"].exists {
+            goBack()
+        }
+    }
+
+    /// The Duo exposes Back beside the screen, outside the navigation bar.
+    @MainActor
+    func goBack() {
+        let back = buttons["BackButton"].firstMatch
+        if back.exists && back.isHittable {
             back.tap()
+        } else {
+            navigationBars.buttons.element(boundBy: 0).tap()
         }
     }
 

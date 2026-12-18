@@ -96,11 +96,16 @@ nonisolated enum ExerciseRecognizer {
     /// Takes the pose nearest each tick at `rate` Hz so windows match the training frame rate.
     /// A tick with no pose within one tick is zero-filled, as for a frame without a person.
     static func resample(_ frames: [PoseFrame], rate: Double) -> [[Float]] {
-        guard let first = frames.first, let last = frames.last, rate > 0 else {
+        guard let first = frames.first, let last = frames.last, rate.isFinite, rate > 0,
+              PoseFrame.hasIncreasingTimestamps(frames) else {
             return []
         }
         let empty = [Float](repeating: 0, count: keypointCount)
-        let tickCount = Int(((last.time - first.time) * rate).rounded(.down)) + 1
+        // Bound allocation before converting a replay clock to an integer. Even a
+        // full two-minute capture at 120 Hz fits within this budget.
+        let ticks = (last.time - first.time) * rate
+        guard ticks <= 120 * 120 else { return [] }
+        let tickCount = Int(ticks) + 1
         var result: [[Float]] = []
         result.reserveCapacity(tickCount)
         var index = 0
@@ -113,7 +118,7 @@ nonisolated enum ExerciseRecognizer {
             }
             let frame = frames[index]
             if
-                abs(frame.time - time) <= 1 / rate, let keypoints = frame.keypoints,
+                frame.athleteVisible, abs(frame.time - time) <= 1 / rate, let keypoints = frame.keypoints,
                 keypoints.count == keypointCount {
                 result.append(keypoints)
             } else {

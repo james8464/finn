@@ -5,7 +5,8 @@ import Testing
 /// Vision poses recorded on a Mac from the repository's generated videos (tools/replay/fixtures),
 /// replayed through the analysis without a simulator. Skipped when the fixtures are not on disk.
 nonisolated struct FixtureReplayTests {
-    private static let fixtures = URL(fileURLWithPath: #filePath)
+    private static let fixtures = ProcessInfo.processInfo.environment["FINN_REPLAY_FIXTURES"]
+        .map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appending(path: "tools/replay/fixtures")
 
@@ -44,5 +45,66 @@ nonisolated struct FixtureReplayTests {
         #expect(analysis.reps.count == 6)
         #expect(analysis.rubricVersion == ExerciseDefinition.squatTrunk.rubricVersion)
         #expect(analysis.reps.allSatisfy { $0.postureValue == nil })
+    }
+
+    /// Replay saved Vision readings through the production live and final paths.
+    /// Input changes only timing and frame delivery, never joint locations.
+    @Test(.enabled(if: available), arguments: ["six-reps", "feet-hidden"])
+    func replayUnderCaptureLoad(_ name: String) throws {
+        let clip = try poses("squat-\(name)-poses.json")
+        let span = try #require(clip.last?.time) + 1.0 / 15
+        let longSet = (0 ..< 5).flatMap { cycle in
+            clip.map { $0.retimed(to: $0.time + Double(cycle) * span) }
+        }
+        let dropped = clip.enumerated().compactMap { index, frame in
+            index % 17 == 6 ? nil : frame
+        }
+        let slow = clip.map { $0.retimed(to: $0.time * 1.4) }
+        for (scenario, frames, expected) in [
+            ("original", clip, 6), ("dropped", dropped, 6), ("slow", slow, 6), ("long", longSet, 30)
+        ] {
+            let context: Comment = "\(name), \(scenario)"
+            var monitor = LiveSetMonitor(definition: .squat)
+            var seen: [PoseFrame] = []
+            var counts: [Int] = []
+            var cues: [LiveSetEvent] = []
+            for frame in frames {
+                seen.append(frame)
+                for event in monitor.update(with: seen) {
+                    switch event {
+                    case .repCounted(let count): counts.append(count)
+                    case .repCountRevised: break
+                    default: cues.append(event)
+                    }
+                }
+            }
+            #expect(counts == Array(1 ... expected), context)
+            #expect(monitor.countedReps == expected, context)
+            guard case .analyzed(let analysis) = ExerciseAnalyzer.analyse(frames, as: .squat) else {
+                Issue.record("Refused \(name) \(scenario)")
+                continue
+            }
+            #expect(analysis.reps.count == expected, context)
+            if name == "feet-hidden" {
+                #expect(analysis.reps.allSatisfy { $0.postureValue == nil }, context)
+                #expect(!monitor.supportsRangeCoaching, context)
+                #expect(cues.isEmpty, context)
+            }
+        }
+    }
+
+    @Test(.enabled(if: available)) func frozenCameraDoesNotInventReps() throws {
+        let clip = try poses("squat-six-reps-poses.json")
+        let still = try #require(clip.first(where: { $0.athleteVisible && !$0.joints.isEmpty }))
+        var seen: [PoseFrame] = []
+        var monitor = LiveSetMonitor(definition: .squat)
+        for frame in clip {
+            seen.append(still.retimed(to: frame.time))
+            #expect(monitor.update(with: seen).isEmpty)
+        }
+        #expect(monitor.countedReps == 0)
+        if case .analyzed(let analysis) = ExerciseAnalyzer.analyse(seen, as: .squat) {
+            #expect(analysis.reps.isEmpty)
+        }
     }
 }

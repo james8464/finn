@@ -1,6 +1,22 @@
 # Repeatable workout replay
 
-The iOS simulator runs **Debug-only generated pose fixtures** for all four supported exercises. They pass through the normal setup, set, scoring, and result screens without anyone doing reps. Each fixture has six complete reps; a push-up fixture with a missing wrist checks that Finn asks for a retake rather than making up measurements. Xcode launches them with `-finn-ui-demo` or `-finn-ui-demo-missing-wrist`. The yellow **DEMO INPUT** badge makes this mode unmistakable, and release archive verification excludes it.
+## Synthetic counting checks
+
+Run `FINN_COUNT_SWEEP=1 zsh tools/test_backend.sh --filter SyntheticCountingTests --no-parallel` for the extended check. Run it separately from timing-sensitive model tests. The default backend suite uses one seed per scenario.
+
+For each of the six exercises the extended run schedules 40 clear and 40 noisy six-rep sets with one second of rest at each end. It checks the highest live count, last live count, final count and recognized exercise. It also checks 40 stationary controls per exercise for false counts. These inputs are generated joint coordinates. They bypass video decoding, Vision and camera hardware.
+
+## Saved Vision pose regressions and speed
+
+Run `zsh tools/test_backend.sh --filter FixtureReplayTests` to check the original clear and covered-feet squat poses, one dropped frame in every 17, 40% slower movement, a repeated 30-rep set and a frozen feed. The test checks the sequence of announced reps as well as the final result. The covered-feet recordings must withhold posture values and range coaching. Missing fixture files fail the Mac test script.
+
+Run `zsh tools/replay/replay.sh --benchmark` on a Mac to measure cumulative CPU time for the production live monitor. Each row is the median of seven optimized runs of the same saved poses, with the expected count checked every time. Compare on the same machine and toolchain. This excludes video decoding, Vision processing and UI rendering. Use the separate video job below for fresh pose extraction.
+
+CI runs the extended backend suite serially with `FINN_COUNT_SWEEP=1 zsh tools/test_backend.sh --no-parallel`. This avoids competing for the CPU during the model deadline tests.
+
+## Simulator and video checks
+
+The iOS simulator runs **Debug-only generated pose fixtures** for the four floor and standing exercises. They pass through the normal setup, set, scoring, and result screens without anyone doing reps. Each fixture has six complete reps; a push-up fixture with a missing wrist checks that Finn asks for a retake rather than making up measurements. Xcode launches them with `-finn-ui-demo` or `-finn-ui-demo-missing-wrist`. The yellow **DEMO INPUT** badge makes this mode unmistakable, and release archive verification excludes it.
 
 Run the entire local iPhone suite with the `Finn` scheme in Xcode, or run focused simulator UI tests:
 

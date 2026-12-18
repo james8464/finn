@@ -2,6 +2,16 @@ import XCTest
 
 final class ExerciseOptionsUITests: XCTestCase {
     @MainActor
+    private func auditRecognitionOptions(_ app: XCUIApplication) throws {
+        try app.performAccessibilityAudit(for: [
+            .sufficientElementDescription, .dynamicType, .hitRegion, .textClipped, .trait,
+        ]) { issue in
+            print("Options audit: \(issue.compactDescription) \(issue.element?.label ?? "unknown")")
+            return false
+        }
+    }
+
+    @MainActor
     func testOptionsExplainAngleRulesAndTurnThemOnByDefault() throws {
         let app = XCUIApplication()
         app.launchArguments.append("-finn-ui-demo")
@@ -16,9 +26,7 @@ final class ExerciseOptionsUITests: XCTestCase {
         XCTAssertTrue(toggle.exists)
         XCTAssertEqual(toggle.value as? String, "1")
         XCTAssertFalse(app.switches["options.useTrainedModel"].exists)
-        try app.performAccessibilityAudit(for: [
-            .sufficientElementDescription, .dynamicType, .hitRegion, .textClipped, .trait,
-        ])
+        try auditRecognitionOptions(app)
     }
 
     @MainActor
@@ -67,17 +75,25 @@ final class ExerciseOptionsUITests: XCTestCase {
 
     @MainActor
     func testDemoLungeAndDeadliftProduceMeasuredSets() {
+        continueAfterFailure = false
         for exercise in ["Static lunge", "Stiff-leg deadlift"] {
             let app = XCUIApplication()
-            app.launchArguments.append("-finn-ui-demo")
+            app.launchArguments = ["-finn-ui-demo"]
             app.launch()
             app.openWorkoutTab()
+            XCTAssertTrue(app.staticTexts["debug.demoInput"].waitForExistence(timeout: 5))
             app.buttons[exercise].tap()
             app.buttons["Start a set"].tap()
-            app.buttons["Start set"].tap()
+            // The sheet can expose Start before the presentation has finished.
+            let start = app.buttons["Start set"]
+            XCTAssertTrue(start.wait(for: \.isHittable, toEqual: true, timeout: 8), exercise)
+            XCTAssertTrue(start.isEnabled, exercise)
+            start.tap()
             let stop = app.buttons["Stop set"]
-            XCTAssertTrue(stop.waitForExistence(timeout: 6), exercise)
-            Thread.sleep(forTimeInterval: 5)
+            XCTAssertTrue(stop.waitForExistence(timeout: 8), exercise)
+            let live = app.descendants(matching: .any)["capture.liveReps"]
+            let six = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "6"), object: live)
+            XCTAssertEqual(XCTWaiter().wait(for: [six], timeout: 15), .completed, exercise)
             stop.tap()
             XCTAssertTrue(app.staticTexts["6 measured reps"].waitForExistence(timeout: 5), exercise)
             app.terminate()
@@ -118,10 +134,8 @@ final class ExerciseOptionsUITests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, "0")
         toggle.switches.firstMatch.tap()
         XCTAssertEqual(toggle.value as? String, "1")
-        try app.performAccessibilityAudit(for: [
-            .sufficientElementDescription, .dynamicType, .hitRegion, .textClipped, .trait,
-        ])
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        try auditRecognitionOptions(app)
+        app.goBack()
         // Options opens from the Workout tab's root: setup is one Launch workout away
         app.launchWorkoutIfNeeded()
         XCTAssertTrue(app.buttons["Start a set"].waitForExistence(timeout: 5))
