@@ -2,6 +2,10 @@
 
 Finn reviews strength sets through your iPhone camera. It counts reps and, when the evidence supports it, gives one specific observation to try on the next set. Video is processed on the phone and is not saved. The Apple Watch companion mirrors the active set and short cues from the iPhone.
 
+## How well does Finn count?
+
+[Replay results and camera conditions](COUNTING.md) · In a controlled sweep, 480 moving sets matched their scheduled counts and 240 still controls produced no reps. These are synthetic inputs from the [tested branch](https://github.com/james8464/finn/tree/741e91592e38540dac5102edbfa743f6dfeb2e72). Physical camera accuracy remains unmeasured.
+
 The editable iPhone and Watch app icon is [Finn/Finn/AppIcon.icon](Finn/Finn/AppIcon.icon). Open the package with Xcode 27’s Icon Composer. Its three vector layers are the source for the launch mark, onboarding mark and website favicon.
 
 | Status | Details |
