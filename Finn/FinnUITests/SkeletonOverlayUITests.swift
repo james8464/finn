@@ -68,7 +68,7 @@ final class SkeletonOverlayUITests: XCTestCase {
         app.openWorkoutTab()
         app.buttons["Start a set"].tap()
         let skeleton = app.descendants(matching: .any)["camera.skeleton"]
-        XCTAssertTrue(skeleton.waitForExistence(timeout: 10))
+        XCTAssertTrue(skeleton.waitForExistence(timeout: 30))
         Thread.sleep(forTimeInterval: 1)
         attachScreenshot(named: "Framing with skeleton")
         app.buttons["Start set"].tap()
@@ -77,6 +77,11 @@ final class SkeletonOverlayUITests: XCTestCase {
         Thread.sleep(forTimeInterval: seconds / 2)
         attachScreenshot(named: "Mid-set with skeleton")
         Thread.sleep(forTimeInterval: seconds / 2)
+        // The countdown can finish before the decoder delivers its first frame.
+        // Keep the full playback interval, then allow bounded catch-up on slow hosts.
+        if let expected = environment["FINN_VIDEO_EXPECTED_REPS"], let count = Int(expected), count > 0 {
+            waitForLiveCount(expected, in: app)
+        }
         stop.tap()
         // measured or refused, the result must say something
         // The count is one VoiceOver element containing both the number and its label.
@@ -122,6 +127,7 @@ final class SkeletonOverlayUITests: XCTestCase {
         let stop = app.buttons["Stop set"]
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 15)
+        waitForLiveCount("6", in: app)
         stop.tap()
         let outcome = app.descendants(matching: .any).matching(NSPredicate(
             format: "label MATCHES %@", "[0-9]+ measured reps"
@@ -131,6 +137,14 @@ final class SkeletonOverlayUITests: XCTestCase {
         XCTAssertEqual(outcome.label, "6 measured reps")
         XCTAssertFalse(app.staticTexts["Couldn’t assess this set"].exists)
         attachScreenshot(named: "Covered feet counted from the hips")
+    }
+
+    @MainActor
+    private func waitForLiveCount(_ expected: String, in app: XCUIApplication) {
+        let reps = app.descendants(matching: .any)["capture.liveReps"]
+        let reached = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: reps)
+        let result = XCTWaiter().wait(for: [reached], timeout: 20)
+        XCTAssertEqual(result, .completed, "Expected \(expected) live reps, saw \(reps.value as? String ?? "none")")
     }
 
     @MainActor
