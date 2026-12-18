@@ -1362,6 +1362,7 @@ struct ContentView: View {
                     WrappingText(text: String(localized: "Save workouts to Apple Fitness"))
                 }
                 .accessibilityLabel("Save workouts to Apple Fitness")
+                .fixedSize(horizontal: false, vertical: true)
                 .disabled(!model.offersFitness)
                 .accessibilityIdentifier("options.savesToFitness")
                 if let note = fitnessOptionNote {
@@ -1382,6 +1383,7 @@ struct ContentView: View {
                     WrappingText(text: String(localized: "Use my Health data"))
                 }
                 .accessibilityLabel("Use my Health data")
+                .fixedSize(horizontal: false, vertical: true)
                 .disabled(!model.offersHealthPersonalisation)
                 .accessibilityIdentifier("options.personalisesWithHealth")
                 if !model.offersHealthPersonalisation {

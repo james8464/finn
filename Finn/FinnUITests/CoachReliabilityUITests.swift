@@ -152,11 +152,17 @@ final class CoachReliabilityUITests: XCTestCase {
             field.tap()
             dismissKeyboardIntroduction(in: app)
             field.typeText("Set 1?")
-            XCTAssertEqual(
-                field.value as? String,
-                "Set 1?",
-                "Typing must preserve every character: \(language)"
+            // The accessibility snapshot can still contain a prefix while the keyboard finishes.
+            let complete = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", "Set 1?"),
+                object: field
             )
+            guard XCTWaiter.wait(for: [complete], timeout: 5) == .completed else {
+                XCTFail("Incomplete question in \(language): \(String(describing: field.value))")
+                app.terminate()
+                continue
+            }
+            XCTAssertEqual(field.value as? String, "Set 1?", language)
             let send = app.buttons["coach.send"]
             XCTAssertTrue(send.isHittable, language)
             let answers = app.descendants(matching: .any).matching(identifier: "coach.answer.fallback")
