@@ -570,6 +570,26 @@ struct CoachTests {
                                                  language: .english).instructions.hasSuffix("Saved sets: no saved sets yet."))
     }
 
+    @Test func onlyAnAnsweredTurnStartsAContinuation() {
+        let context = CoachContext.make(history: [])
+        let welcome = CoachMessage(role: .coach, text: "Welcome")
+        let person = CoachMessage(role: .person, text: "Can we talk?")
+        let reply = CoachMessage(role: .coach, text: "Of course.", engine: .onDevice)
+        for language in [CoachLanguage.english, .french] {
+            func prompt(_ messages: [CoachMessage]) -> CoachPrompt {
+                FoundationModelsCoachPrompt.make(question: "OK", context: context,
+                                                 history: messages, language: language)
+            }
+            #expect(prompt([welcome]).instructions == prompt([]).instructions)
+            #expect(prompt([welcome, person]).instructions == prompt([]).instructions)
+            let followUp = prompt([welcome, person, reply])
+            #expect(followUp.instructions.contains("Continue the conversation"))
+            #expect(!followUp.instructions.contains("greet them briefly"))
+            #expect(followUp.turns.map(\.text) == [person.text, reply.text])
+            #expect(followUp.question == "OK")
+        }
+    }
+
     /// turns alternate and start with the person, as a session expects; a question left without
     /// an answer is merged away, since the person asks again now
     @Test func turnsAlternateAndStartWithThePerson() {

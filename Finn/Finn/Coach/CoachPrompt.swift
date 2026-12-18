@@ -74,7 +74,16 @@ enum FoundationModelsCoachPrompt {
     ) -> CoachPrompt {
         let previous = history.last { $0.role == .person }?.text ?? ""
         let sets = max(setsNeeded(for: question), setsNeeded(for: previous))
-        let instructions = instructions(language: language) + "\n\n"
+        // The fixed welcome has no engine. It does not mean the person has already had a reply.
+        let answered = history.contains { $0.role == .coach && $0.engine != nil }
+        let turn = answered
+            ? """
+            Continue the conversation directly, without a greeting or the person's name. \
+            Respond to their latest words. For a brief acknowledgement in casual chat, \
+            use one fresh, short sentence and let them lead. Skip follow-up questions and training suggestions.
+            """
+            : "For a greeting or a request to talk, greet them briefly and invite them to share what is on their mind."
+        let instructions = instructions(language: language) + "\n\n" + turn + "\n\n"
             + memory(context: context, language: language, sets: sets)
         let question = String(question.prefix(maximumQuestionCharacters))
         return CoachPrompt(
