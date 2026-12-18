@@ -71,19 +71,6 @@ jobs:
             -jobs 2 \
             -collect-test-diagnostics never \
             CODE_SIGNING_ALLOWED=NO
-      - name: Show failed test messages
-        if: failure() && matrix.suite != 'replay'
-        run: |
-          # The xcodebuild summary names failing tests without saying why; the result bundle does.
-          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Finn.xcresult" > "$RUNNER_TEMP/summary.json" || exit 0
-          python3 - "$RUNNER_TEMP/summary.json" <<'PY'
-          import json, sys
-          summary = json.load(open(sys.argv[1]))
-          for failure in summary.get("testFailures", []):
-              name = failure.get("testIdentifierString") or failure.get("testName")
-              print("::error title={}::{}".format(name, failure.get("failureText", "").replace("\n", " ")))
-              print(json.dumps(failure, indent=2))
-          PY
       - name: Check Release startup and navigation
         if: ${{ !cancelled() && matrix.suite == 'analysis' }}
         run: |
@@ -99,6 +86,25 @@ jobs:
             -collect-test-diagnostics never \
             -only-testing:FinnUITests/DashboardUITests/testProductionLaunchRendersAllTabsAndDestinations \
             ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+      - name: Show failed test messages
+        if: failure() && matrix.suite != 'replay'
+        run: |
+          # Print both summaries before the potentially large result bundles are uploaded.
+          for build in Finn Finn-Release; do
+            bundle="$RUNNER_TEMP/$build.xcresult"
+            [[ -d "$bundle" ]] || continue
+            summary="$RUNNER_TEMP/$build-summary.json"
+            xcrun xcresulttool get test-results summary --path "$bundle" > "$summary" || continue
+            python3 - "$summary" <<'PY'
+          import json, sys
+          summary = json.load(open(sys.argv[1]))
+          for failure in summary.get("testFailures", []):
+              message = failure.get("failureText") or "Test failed"
+              name = failure.get("testIdentifierString") or failure.get("testName")
+              detail = f"{name}: {message}".replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error::{detail}")
+          PY
+          done
       - name: Test analysis and Coach logic without a simulator
         if: ${{ !cancelled() && matrix.suite == 'replay' }}
         # Keep CPU-heavy live replays separate from the model timeout checks.
@@ -121,11 +127,11 @@ jobs:
           path: |
             ${{ runner.temp }}/Finn.xcresult
             ${{ runner.temp }}/Finn-Release.xcresult
-            ${{ runner.temp }}/summary.json
+            ${{ runner.temp }}/*-summary.json
             ${{ runner.temp }}/replay.log
           if-no-files-found: ignore
           retention-days: 3
-          compression-level: 9
+          compression-level: 1
 
   # Preserve the original required check name while reporting all independent suites.
   simulator:
