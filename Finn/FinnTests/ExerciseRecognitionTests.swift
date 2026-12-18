@@ -8,7 +8,7 @@ struct ExerciseRecognizerTests {
     @Test func emptyPoseWindowsCannotNameAnExercise() {
         let classifier = ScriptedClassifier { _ in ("squat", 0.99) }
         let frames = keypointFrames(seconds: 6).map {
-            PoseFrame(time: $0.time, subjectCount: 1, joints: [:], athleteTracking: .hidden)
+            PoseFrame(time: $0.time, subjectCount: 1, joints: [:], keypoints: $0.keypoints, athleteTracking: .hidden)
         }
         #expect(ExerciseRecognizer.recognise(frames, using: classifier) == .uncertain)
         #expect(classifier.calls == 0)
@@ -57,6 +57,14 @@ struct ExerciseRecognizerTests {
         _ = ExerciseRecognizer.recognise(keypointFrames(seconds: 120), using: classifier)
         #expect(classifier.calls == ExerciseRecognizer.maximumWindows)
         #expect(classifier.windowSizes.allSatisfy { $0 == classifier.windowLength })
+    }
+
+    @Test func invalidClocksCannotAllocateUnboundedWindows() {
+        let frames = keypointFrames(seconds: 2)
+        #expect(ExerciseRecognizer.resample(Array(frames.reversed()), rate: 15).isEmpty)
+        #expect(ExerciseRecognizer.resample(frames, rate: .infinity).isEmpty)
+        let late = PoseFrame(time: 1e15, subjectCount: 1, joints: [:])
+        #expect(ExerciseRecognizer.resample(frames + [late], rate: 15).isEmpty)
     }
 
     @Test func resamplingPicksNearestPoseAndZeroFillsGaps() {
@@ -142,20 +150,38 @@ struct CoreMLExerciseClassifierTests {
 
 @MainActor
 struct RecognitionSessionTests {
+    /// The scripted model still requires observed keypoint windows to receive a call.
+    private func scriptedPushUps() -> [PoseFrame] {
+        pushUpTrace(reps: 6).map {
+            PoseFrame(time: $0.time, subjectCount: 1, joints: $0.joints,
+                      keypoints: [Float](repeating: 0.5, count: ExerciseRecognizer.keypointCount))
+        }
+    }
+
+    @Test func missingKeypointsKeepTheSelectedExercise() async {
+        let classifier = ScriptedClassifier { _ in ("squat", 0.99) }
+        let (model, source) = makeModel(classifier: classifier, recognizes: true)
+        model.selectedExercise = .pushUp
+        await capture(model, source, pushUpTrace(reps: 6))
+        #expect(classifier.calls == 0)
+        #expect(model.recognition == .uncertain)
+        #expect(model.resultExercise == .pushUp)
+    }
+
     @Test func recognizedExerciseReplacesTheChoice() async throws {
         let (model, source) = makeModel(
             classifier: ScriptedClassifier { _ in ("push_up", 0.95) },
             recognizes: true
         )
         model.selectedExercise = .bodyweightSquat
-        await capture(model, source, pushUpTrace(reps: 6))
+        await capture(model, source, scriptedPushUps())
         #expect(model.recognition == .recognized(.pushUp, agreement: 1))
         #expect(model.resultExercise == .pushUp)
         guard case .measured(let analysis, _) = model.result else {
             Issue.record("Expected a measured push-up set")
             return
         }
-        #expect(analysis.rubricVersion == "push-up-side-v8")
+        #expect(analysis.rubricVersion == "push-up-side-v9")
         #expect(model.currentSession?.sets.last?.exercise == .pushUp)
     }
 
@@ -165,7 +191,7 @@ struct RecognitionSessionTests {
             recognizes: true
         )
         model.selectedExercise = .pushUp
-        await capture(model, source, pushUpTrace(reps: 6))
+        await capture(model, source, scriptedPushUps())
         #expect(model.recognition == .uncertain)
         #expect(model.resultExercise == .pushUp)
     }
@@ -174,7 +200,7 @@ struct RecognitionSessionTests {
         let classifier = ScriptedClassifier { _ in ("squat", 0.99) }
         let (model, source) = makeModel(classifier: classifier, recognizes: false)
         model.selectedExercise = .pushUp
-        await capture(model, source, pushUpTrace(reps: 6))
+        await capture(model, source, scriptedPushUps())
         #expect(model.recognition == .notAttempted)
         #expect(model.resultExercise == .pushUp)
         #expect(classifier.calls == 0)

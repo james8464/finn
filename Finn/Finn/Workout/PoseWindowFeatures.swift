@@ -62,19 +62,29 @@ nonisolated enum PoseWindowFeatureExtractor {
     /// Overlapping windows of `windowDuration` seconds; a short set gives one window.
     static func windows(_ frames: [PoseFrame]) -> [[PoseFrame]] {
         guard
+            PoseFrame.hasIncreasingTimestamps(frames),
             let first = frames.first?.time, let last = frames.last?.time,
             last - first >= windowDuration * 0.8 else {
             return []
         }
         var result: [[PoseFrame]] = []
+        // Both bounds only move forward. Skip empty windows across a camera pause.
+        var lower = 0
+        var upper = 0
         var start = first
-        repeat {
-            let window = frames.filter { $0.time >= start && $0.time < start + windowDuration }
-            if window.count >= 8 {
-                result.append(window)
+        while start + windowDuration * 0.8 <= last {
+            while lower < frames.count && frames[lower].time < start { lower += 1 }
+            guard lower < frames.count else { break }
+            upper = max(lower, upper)
+            while upper < frames.count && frames[upper].time < start + windowDuration { upper += 1 }
+            if upper - lower >= 8 {
+                result.append(Array(frames[lower ..< upper]))
             }
-            start += windowStride
-        } while start + windowDuration * 0.8 <= last
+            let skip = max(1, floor((frames[lower].time - start - windowDuration) / windowStride))
+            let next = start + skip * windowStride
+            guard next > start else { break }
+            start = next
+        }
         return result
     }
 
@@ -89,7 +99,7 @@ nonisolated enum PoseWindowFeatureExtractor {
         var stances: [Double] = [], wristDrops: [Double] = []
         var handLifts: [Double] = [], wristHeights: [Double] = [], over = 0, handFrames = 0
         var measured = 0
-        for frame in window {
+        for frame in window where frame.athleteVisible {
             let aspect = frame.aspectRatio
             func point(_ role: JointRole, _ onSide: BodySide = side) -> (x: Double, y: Double)? {
                 guard
@@ -175,7 +185,8 @@ nonisolated enum PoseWindowFeatureExtractor {
         let roles: [JointRole] = [.shoulder, .elbow, .wrist, .hip, .knee, .ankle]
         func score(_ side: BodySide) -> Double {
             window.reduce(0) { total, frame in
-                total + roles.reduce(0) { $0 + (frame.joints[$1.joint(on: side)]?.confidence ?? 0) }
+                guard frame.athleteVisible else { return total }
+                return total + roles.reduce(0) { $0 + (frame.joints[$1.joint(on: side)]?.confidence ?? 0) }
             }
         }
         return score(.left) >= score(.right) ? .left : .right

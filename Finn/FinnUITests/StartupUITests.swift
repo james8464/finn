@@ -5,7 +5,7 @@ final class StartupUITests: XCTestCase {
     func testColdLaunchAndReturnPreserveNavigation() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
+        app.launchArguments = ["-AppleLanguages", "(en)"]
         app.launch()
         app.skipOnboardingIfShown()
         XCTAssertTrue(app.buttons["tab.home"].waitForExistence(timeout: 8))

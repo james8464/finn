@@ -48,7 +48,7 @@ for name in [
     "SquatAnalyzer", "ExerciseAnalyzer", "FormChecks", "PoseIntegrity", "PushUpShoulders",
     "EvidenceAndCue", "SetWindow", "AthleteTracking", "LiveSet", "FormFrameSelection",
     "SessionStoreAndComparison", "FormTrend", "Coach", "ComparisonNarrator", "ModelGenerationGate",
-    "PullUp", "PostureAdvice"
+    "PullUp", "PostureAdvice", "SyntheticCounting", "FixtureReplay"
 ]:
     source = root / "Finn/FinnTests" / (name + "Tests.swift")
     (test_folder / source.name).symlink_to(source)
@@ -57,4 +57,8 @@ helper = root / "Finn/FinnTests/PoseTestHelpers.swift"
 (test_folder / helper.name).symlink_to(helper)
 PYTHON
 
+export FINN_REPLAY_FIXTURES="$project_root/tools/replay/fixtures"
+for clip in six-reps feet-hidden; do
+  test -s "$FINN_REPLAY_FIXTURES/squat-$clip-poses.json" || { echo "Missing squat fixture: $clip" >&2; exit 1; }
+done
 swift test --package-path "$scratch" --jobs 2 "$@"

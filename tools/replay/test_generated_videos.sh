@@ -27,8 +27,16 @@ assert result["frameCount"] > 0, (label, result)
 # live count is provisional: it counts before the end-of-set evidence gate, so it can be ahead.
 live = result["liveReps"]
 if result["status"] == "measured":
-    assert live <= result["measuredReps"], ("live count above the result", label, result)
+    assert result["liveMaxReps"] <= result["measuredReps"], ("live overcount", label, result)
     assert live >= result["measuredReps"] - 1, ("live count behind the result", label, result)
+else:
+    assert not result["liveCues"] and not result["formFindings"], ("advice on retake", label, result)
+    if label == "standing still":
+        assert result["liveMaxReps"] == 0, ("false rep while stationary", result)
+    if live:
+        print(f"::warning::{label} showed {live} provisional reps before retake")
+if label == "feet hidden":
+    assert not result["formFindings"] and not result["liveCues"], ("unsupported advice", result)
 print("{}: {}, {} reps, {} frames; live {} reps, cues {}, hands-free start {}".format(
     label, result["status"], result["measuredReps"], result["frameCount"], live,
     result["liveCues"] or "none",
@@ -58,15 +66,19 @@ check_result "tilted phone" "squat-angled-phone.mp4" measured 6
 check_result "motion blur" "squat-motion-blur.mp4" retake 0
 check_result "moving phone" "squat-phone-shake.mp4" retake 0
 
-# mirroring the source currently reduces Vision's required-joint coverage from roughly 81% to
-# 71%; the gate safely asks for a retake. Report it as a known camera-direction limitation rather
-# than freezing a failed left/right detection as desired behaviour.
+# Some Vision versions cannot track the mirrored side. A retake is acceptable
+# when the evidence gate refuses it. Any measured result must match all six cycles.
 "$scratch/replay" --exercise bodyweightSquat --video "$fixtures/squat-mirrored.mp4" \
   > "$scratch/mirrored-result.json"
 python3 - "$scratch/mirrored-result.json" <<'PY'
 import json, sys
 result = json.load(open(sys.argv[1]))
 assert result["status"] in {"measured", "retake"}, result
+if result["status"] == "measured":
+    assert result["measuredReps"] == 6 and 5 <= result["liveReps"] <= 6, result
+    assert result["liveMaxReps"] <= 6, result
+else:
+    assert result["measuredReps"] == 0 and not result["liveCues"], result
 assert result["liveReps"] <= result["measuredReps"], ("live count above the result", result)
 print("mirrored diagnostic: {}, {} reps; live {} reps".format(
     result["status"], result["measuredReps"], result["liveReps"]))

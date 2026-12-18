@@ -59,6 +59,23 @@ nonisolated enum EvidenceGate {
         requirement: EvidenceRequirement = .squat,
         allowsPartial: Bool = false
     ) -> EvidenceAssessment {
+        switch evaluate(frames, requirement: requirement, allowsPartial: allowsPartial) {
+        case .accepted(let side, _): return .usable(side)
+        case .reject(let reason): return .reject(reason)
+        }
+    }
+
+    enum Decision {
+        case accepted(BodySide, PartialVisibility?)
+        case reject(EvidenceReason)
+    }
+
+    /// Keep the side and its coverage together so live analysis makes one gate decision.
+    static func evaluate(
+        _ frames: [PoseFrame],
+        requirement: EvidenceRequirement,
+        allowsPartial: Bool
+    ) -> Decision {
         guard PoseFrame.hasIncreasingTimestamps(frames) else {
             return .reject(.trackingGap)
         }
@@ -72,24 +89,35 @@ nonisolated enum EvidenceGate {
             return .reject(.multiplePeople)
         }
 
-        let best = bestSide(frames, requirement: requirement)
-        let total = Double(frames.count)
+        let candidates = rankedSides(frames, requirement: requirement)
         let coverage = allowsPartial ? EvidenceRubric.partialCoverage : EvidenceRubric.minimumCoverage
-        guard Double(best.complete) / total >= coverage else {
-            return .reject(.missingJoints)
+        let total = Double(frames.count)
+        // Keep one side throughout. Coverage alone cannot decide a tie when one ankle
+        // drifts or all the missing frames on one side fall in a single long gap.
+        var refusal: EvidenceReason?
+        for candidate in candidates {
+            guard Double(candidate.confident) / total >= coverage else {
+                let missing = Double(candidate.complete) / total < coverage
+                return .reject(refusal ?? (missing ? .missingJoints : .lowConfidence))
+            }
+            if trackingGap(frames, joints: candidate.joints) != nil {
+                refusal = refusal ?? .trackingGap
+            } else if anchorMovement(frames, requirement: requirement, side: candidate.side)
+                        > EvidenceRubric.maximumAnchorMovement {
+                refusal = refusal ?? .unstableFraming
+            } else {
+                if Double(candidate.confident) / total >= EvidenceRubric.minimumCoverage {
+                    return .accepted(candidate.side, nil)
+                }
+                let weakest = weakestJoint(frames, requirement: requirement, side: candidate.side)
+                return .accepted(candidate.side, PartialVisibility(
+                    coverage: 100 * candidate.confident / frames.count,
+                    weakest: weakest.role,
+                    weakestShare: weakest.share
+                ))
+            }
         }
-        guard Double(best.confident) / total >= coverage else {
-            return .reject(.lowConfidence)
-        }
-        if tooLongGap(frames, joints: best.joints) != nil {
-            return .reject(.trackingGap)
-        }
-        guard
-            anchorMovement(frames, requirement: requirement, side: best.side)
-            <= EvidenceRubric.maximumAnchorMovement else {
-            return .reject(.unstableFraming)
-        }
-        return .usable(best.side)
+        return .reject(refusal ?? .missingJoints)
     }
 
     /// How visible a set refused only for joint coverage was, when it reached `partialCoverage` and
@@ -98,20 +126,10 @@ nonisolated enum EvidenceGate {
         _ frames: [PoseFrame],
         requirement: EvidenceRequirement = .squat
     ) -> PartialVisibility? {
-        guard
-            case .reject(let reason) = assess(frames, requirement: requirement),
-            reason == .missingJoints || reason == .lowConfidence,
-            case .usable(let side) = assess(frames, requirement: requirement, allowsPartial: true) else {
-            return nil
-        }
-        let best = bestSide(frames, requirement: requirement)
-        let weakest = weakestJoint(frames, requirement: requirement, side: side)
-        // rounded down, like the refusal message, so 79.8% never reads as the 80% needed.
-        return PartialVisibility(
-            coverage: 100 * min(best.complete, best.confident) / max(1, frames.count),
-            weakest: weakest.role,
-            weakestShare: weakest.share
-        )
+        guard case .accepted(_, let visibility) = evaluate(
+            frames, requirement: requirement, allowsPartial: true
+        ) else { return nil }
+        return visibility
     }
 
     /// Whether the required joints were clear in at least `partialCoverage` of the frames between
@@ -170,8 +188,7 @@ nonisolated enum EvidenceGate {
                 + "Move the phone so your whole body is in view, with even light."
         case .trackingGap:
             let joints = bestSide(frames, requirement: requirement).joints
-            let gap = tooLongGap(frames, joints: joints)
-                ?? trackingGaps(frames, joints: joints).max { $0.duration < $1.duration }
+            let gap = trackingGap(frames, joints: joints, includeLongest: true)
                 ?? TrackingGap(start: frames.first?.time ?? 0, duration: 0, occluded: false, missing: [])
             let start = gap.start - (frames.first?.time ?? 0)
             if gap.occluded {
@@ -240,23 +257,38 @@ nonisolated enum EvidenceGate {
 
     // MARK: Measurements
 
-    private static func bestSide(_ frames: [PoseFrame], requirement: EvidenceRequirement)
-        -> (side: BodySide, joints: [BodyJoint], complete: Int, confident: Int) {
-        let sides: [(BodySide, [BodyJoint])] = [
-            (.left, requirement.joints(on: .left)),
-            (.right, requirement.joints(on: .right)),
-        ]
-        return sides.map { side, joints in
-            let complete = frames.filter { frame in
-                frame.athleteVisible && joints.allSatisfy { frame.joints[$0] != nil }
-            }
-            let confident = complete.filter { frame in
-                joints.allSatisfy {
-                    (frame.joints[$0]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
+    private typealias SideCoverage = (side: BodySide, joints: [BodyJoint], complete: Int, confident: Int)
+
+    static func mostVisibleSide(_ frames: [PoseFrame], requirement: EvidenceRequirement) -> BodySide {
+        bestSide(frames, requirement: requirement).side
+    }
+
+    private static func bestSide(_ frames: [PoseFrame], requirement: EvidenceRequirement) -> SideCoverage {
+        rankedSides(frames, requirement: requirement)[0]
+    }
+
+    private static func rankedSides(_ frames: [PoseFrame], requirement: EvidenceRequirement) -> [SideCoverage] {
+        [BodySide.left, .right].map { side -> SideCoverage in
+            let joints = requirement.joints(on: side)
+            var complete = 0
+            var confident = 0
+            for frame in frames where frame.athleteVisible {
+                var clear = true
+                var present = true
+                for joint in joints {
+                    guard let point = frame.joints[joint] else {
+                        present = false
+                        break
+                    }
+                    clear = clear && point.confidence >= EvidenceRubric.minimumJointConfidence
+                }
+                if present {
+                    complete += 1
+                    if clear { confident += 1 }
                 }
             }
-            return (side: side, joints: joints, complete: complete.count, confident: confident.count)
-        }.sorted { $0.confident > $1.confident }[0]
+            return (side, joints, complete, confident)
+        }.sorted { $0.confident > $1.confident }
     }
 
     private static func longestBystanderRun(_ frames: [PoseFrame]) -> TimeInterval {
@@ -289,57 +321,62 @@ nonisolated enum EvidenceGate {
     /// Stretches without the athlete's required joints, from the set's start to its end. A gap is
     /// occluded only when another person stands where the athlete was last seen: someone at the far
     /// side of the room does not excuse a long loss of the athlete.
-    private static func trackingGaps(_ frames: [PoseFrame], joints: [BodyJoint]) -> [TrackingGap] {
-        guard let first = frames.first, let last = frames.last else {
-            return []
-        }
-        var gaps: [TrackingGap] = []
+    /// Return the first violation. Only explanations need the longest nonviolating gap.
+    private static func trackingGap(
+        _ frames: [PoseFrame], joints: [BodyJoint], includeLongest: Bool = false
+    ) -> TrackingGap? {
+        guard let first = frames.first, let last = frames.last else { return nil }
+        var longest: TrackingGap?
         var lastTracked = first.time
         var occluded = false
         var missing: Set<BodyJoint> = []
-        var athleteBox: (minX: Double, maxX: Double, minY: Double, maxY: Double)?
+        var lastVisible: PoseFrame?
+        func violation(through time: TimeInterval) -> TrackingGap? {
+            let duration = time - lastTracked
+            guard duration > 0 else { return nil }
+            let gap = TrackingGap(start: lastTracked, duration: duration, occluded: occluded, missing: missing)
+            if duration > gap.limit { return gap }
+            if includeLongest && duration > (longest?.duration ?? 0) { longest = gap }
+            return nil
+        }
         for frame in frames {
-            let unclear = joints.filter { joint in
-                (frame.joints[joint]?.confidence ?? 0) < EvidenceRubric.minimumJointConfidence
-            }
-            if frame.athleteVisible && unclear.isEmpty {
-                if frame.time > lastTracked {
-                    gaps.append(TrackingGap(
-                        start: lastTracked,
-                        duration: frame.time - lastTracked,
-                        occluded: occluded,
-                        missing: missing
-                    ))
-                }
+            if frame.athleteVisible && joints.allSatisfy({
+                (frame.joints[$0]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
+            }) {
+                if let gap = violation(through: frame.time) { return gap }
                 lastTracked = frame.time
                 occluded = false
                 missing = []
-                // the whole body, not only the measured side's joints: a person in front covers more
-                // than the line of the leg.
-                let points = frame.joints.values.filter { $0.confidence >= AthleteTracker.jointConfidence }
-                if
-                    let minX = points.map(\.x).min(), let maxX = points.map(\.x).max(),
-                    let minY = points.map(\.y).min(), let maxY = points.map(\.y).max() {
-                    athleteBox = (minX, maxX, minY, maxY)
-                }
+                lastVisible = frame
             } else {
-                missing.formUnion(frame.athleteVisible ? unclear : joints)
-                if
-                    frame.athleteTracking != nil, let box = athleteBox,
-                    (frame.bystanders ?? []).contains(where: { overlaps($0, box) }) {
+                if includeLongest {
+                    for joint in joints where !frame.athleteVisible ||
+                        (frame.joints[joint]?.confidence ?? 0) < EvidenceRubric.minimumJointConfidence {
+                        missing.insert(joint)
+                    }
+                }
+                // A body box only matters while a bystander could explain a tracking loss.
+                if !occluded, frame.athleteTracking != nil, let people = frame.bystanders,
+                   !people.isEmpty, let lastVisible, let box = bounds(of: lastVisible),
+                   people.contains(where: { overlaps($0, box) }) {
                     occluded = true
                 }
             }
         }
-        if last.time > lastTracked {
-            gaps.append(TrackingGap(
-                start: lastTracked,
-                duration: last.time - lastTracked,
-                occluded: occluded,
-                missing: missing
-            ))
+        return violation(through: last.time) ?? longest
+    }
+
+    private static func bounds(of frame: PoseFrame)
+        -> (minX: Double, maxX: Double, minY: Double, maxY: Double)? {
+        var minX = Double.infinity, maxX = -Double.infinity
+        var minY = Double.infinity, maxY = -Double.infinity
+        for point in frame.joints.values where point.confidence >= AthleteTracker.jointConfidence {
+            minX = min(minX, point.x)
+            maxX = max(maxX, point.x)
+            minY = min(minY, point.y)
+            maxY = max(maxY, point.y)
         }
-        return gaps
+        return minX.isFinite ? (minX, maxX, minY, maxY) : nil
     }
 
     /// Someone's clear joints fall inside the athlete's box, widened on each side by a quarter of the
@@ -358,18 +395,17 @@ nonisolated enum EvidenceGate {
         }
     }
 
-    private static func tooLongGap(_ frames: [PoseFrame], joints: [BodyJoint]) -> TrackingGap? {
-        trackingGaps(frames, joints: joints).first { $0.duration > $0.limit }
-    }
-
     private static func anchorMovement(
         _ frames: [PoseFrame],
         requirement: EvidenceRequirement,
         side: BodySide
     ) -> Double {
         let joint = requirement.anchor.joint(on: side)
-        let points = frames.filter(\.athleteVisible).compactMap { $0.joints[joint] }
-            .filter { $0.confidence >= EvidenceRubric.minimumJointConfidence }
+        let points = frames.compactMap { frame -> JointPoint? in
+            guard frame.athleteVisible, let point = frame.joints[joint],
+                  point.confidence >= EvidenceRubric.minimumJointConfidence else { return nil }
+            return point
+        }
         guard !points.isEmpty else {
             return .infinity
         }

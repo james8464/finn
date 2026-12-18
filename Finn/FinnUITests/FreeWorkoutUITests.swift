@@ -8,7 +8,7 @@ final class FreeWorkoutUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-finn-ui-demo", "-finn-ui-free-limit", "-finn-ui-free-used",
-                               "-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
+                               "-AppleLanguages", "(en)"]
         app.launch()
         app.openWorkoutTab()
         app.buttons["home.start"].tap()
