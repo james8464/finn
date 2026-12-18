@@ -88,3 +88,17 @@ node_modules/
 # Publish only the final native Keynote presentation.
 /Design/Presentation/Finn-Keynote-2026-10-16/keynote/output/*
 !/Design/Presentation/Finn-Keynote-2026-10-16/keynote/output/Finn — Stronger Starts Together.key
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.private.pem
+
+# Local replay exports and archives
+/QA-Synthetic/
+/Finn-QA-*.zip
