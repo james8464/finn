@@ -76,13 +76,17 @@ enum FoundationModelsCoachPrompt {
         let sets = max(setsNeeded(for: question), setsNeeded(for: previous))
         // The fixed welcome has no engine. It does not mean the person has already had a reply.
         let answered = history.contains { $0.role == .coach && $0.engine != nil }
-        let turn = answered
-            ? """
-            Continue the conversation directly, without a greeting or the person's name. \
-            Respond to their latest words. For a brief acknowledgement in casual chat, \
-            use one fresh, short sentence and let them lead. Skip follow-up questions and training suggestions.
+        let turn: String
+        if isAcknowledgement(question) {
+            turn = """
+            The person just acknowledged your message. Respond with one short, new sentence in their language. \
+            Leave out greetings, names, numbers, exercise details, questions and suggestions.
             """
-            : "For a greeting or a request to talk, greet them briefly and invite them to share what is on their mind."
+        } else if answered {
+            turn = "Continue the conversation directly. Start with the latest message and leave out greetings."
+        } else {
+            turn = "For a greeting or a request to talk, greet them briefly and invite them to share what is on their mind."
+        }
         let instructions = instructions(language: language) + "\n\n" + turn + "\n\n"
             + memory(context: context, language: language, sets: sets)
         let question = String(question.prefix(maximumQuestionCharacters))
@@ -118,6 +122,13 @@ enum FoundationModelsCoachPrompt {
             }
         }
         return sections.joined(separator: "\n\n")
+    }
+
+    /// Match whole acknowledgements only. A question such as "OK, how many reps?" still needs its facts.
+    static func isAcknowledgement(_ message: String) -> Bool {
+        let words = message.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: ".!")))
+        return ["ok", "okay", "good", "thanks", "thank you", "got it", "merci", "ça va bien",
+                "bien", "d’accord", "d'accord", "compris"].contains(words)
     }
 
     /// how much of the saved sets a turn needs

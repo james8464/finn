@@ -570,6 +570,23 @@ struct CoachTests {
                                                  language: .english).instructions.hasSuffix("Saved sets: no saved sets yet."))
     }
 
+    @Test func acknowledgementsNeverStreamInventedSets() async {
+        for (language, message, claim) in [(CoachLanguage.english, "OK!", "You did twelve reps."),
+                                           (.french, "Ça va bien", "Tu as enregistré le set 1 avec 12 répétitions.")] {
+            let engine = StreamingCoachEngine(parts: ["…", claim])
+            let responder = CoachResponder(selector: CoachEngineSelector(engines: [engine]), language: language)
+            var drafts: [String] = []
+            let answer = await responder.answer(message, context: CoachContext(facts: []), history: []) {
+                drafts.append($0)
+            }
+            #expect(drafts.isEmpty)
+            #expect(answer.engine == .fallback)
+            #expect(answer.text == "OK")
+        }
+        #expect(!FoundationModelsCoachPrompt.isAcknowledgement("OK, how many reps?"))
+        #expect(!FoundationModelsCoachPrompt.isAcknowledgement("Merci, et ma dernière série ?"))
+    }
+
     @Test func onlyAnAnsweredTurnStartsAContinuation() {
         let context = CoachContext.make(history: [])
         let welcome = CoachMessage(role: .coach, text: "Welcome")
@@ -577,7 +594,7 @@ struct CoachTests {
         let reply = CoachMessage(role: .coach, text: "Of course.", engine: .onDevice)
         for language in [CoachLanguage.english, .french] {
             func prompt(_ messages: [CoachMessage]) -> CoachPrompt {
-                FoundationModelsCoachPrompt.make(question: "OK", context: context,
+                FoundationModelsCoachPrompt.make(question: "And you?", context: context,
                                                  history: messages, language: language)
             }
             #expect(prompt([welcome]).instructions == prompt([]).instructions)
@@ -586,7 +603,7 @@ struct CoachTests {
             #expect(followUp.instructions.contains("Continue the conversation"))
             #expect(!followUp.instructions.contains("greet them briefly"))
             #expect(followUp.turns.map(\.text) == [person.text, reply.text])
-            #expect(followUp.question == "OK")
+            #expect(followUp.question == "And you?")
         }
     }
 

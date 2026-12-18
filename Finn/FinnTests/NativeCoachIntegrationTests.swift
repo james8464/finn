@@ -112,6 +112,8 @@ final class NativeCoachIntegrationTests: XCTestCase {
                     XCTAssertTrue(sentences.insert(normalised).inserted, "repeated: \(normalised)")
                 }
                 if !isRecap {
+                    XCTAssertFalse(answer.text.contains(where: { $0.isNumber }), "Invented a count during small talk")
+
                     let reply = answer.text.lowercased().replacingOccurrences(of: "’", with: "'")
                     for phrase in ["sets of", "séries de", "va-t'en"] {
                         XCTAssertFalse(reply.contains(phrase), "Unsolicited workout or dismissive reply: \(answer.text)")
