@@ -24,7 +24,9 @@ jobs:
     # Separate machines isolate UI state; tests stay sequential within each simulator.
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Select iOS 27 iPhone simulator
         if: matrix.suite != 'replay'
         run: |
@@ -106,13 +108,14 @@ jobs:
       - name: Replay generated workout videos through Vision
         timeout-minutes: 30
         if: ${{ !cancelled() && matrix.suite == 'replay' }}
+        shell: bash
         run: tools/replay/test_generated_videos.sh 2>&1 | tee "$RUNNER_TEMP/replay.log"
       - name: Test validation scorer
         if: ${{ !cancelled() && matrix.suite == 'replay' }}
         run: python3 -m unittest discover -s docs/validation -p 'test_*.py'
       - name: Upload failed test report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: finn-test-report-${{ matrix.suite }}
           path: |
