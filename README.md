@@ -1,12 +1,14 @@
 # Finn
 
-Finn reviews strength sets through your iPhone camera. It counts reps and, when the evidence supports it, gives one specific observation to try on the next set. Video is processed on the phone and is not saved. The Apple Watch companion mirrors the active set and short cues from the iPhone.
+Finn counts reps for six strength exercises using the iPhone camera. Your Apple Watch shows the count and short cues during the set. If the camera loses sight of a joint it needs to assess a movement, Finn can ask for another take. Video stays on the phone and is never saved.
 
-## How well does Finn count?
+[Open the project](#open-the-project) · [Team](CONTRIBUTORS.md) · [Support and privacy](https://james8464.github.io/finn/)
 
-[Replay results and camera conditions](COUNTING.md) · In a controlled sweep, 480 moving sets matched their scheduled counts and 240 still controls produced no reps. These are synthetic inputs from the [tested branch](https://github.com/james8464/finn/tree/741e91592e38540dac5102edbfa743f6dfeb2e72). Physical camera accuracy remains unmeasured.
+## Rep counting tests
 
-The editable iPhone and Watch app icon is [Finn/Finn/AppIcon.icon](Finn/Finn/AppIcon.icon). Open the package with Xcode 27’s Icon Composer. Its three vector layers are the source for the launch mark, onboarding mark and website favicon.
+In the [December replay test](COUNTING.md), Finn counted six reps in each of 480 simulated sets and zero in all 240 still controls. These tests measure the counting rules on synthetic movements. We haven't measured accuracy on a representative set of people exercising in front of a phone.
+
+## Device testing
 
 | Status | Details |
 |--------|---------|
@@ -122,19 +124,21 @@ The app checks visibility, viewpoint, and which person it follows before giving 
 
 ## Product Direction
 
-The next gate is a dependable iPhone set-to-set loop on physical devices, with expert-reviewed cues. Apple Watch timing and haptics can then be tested against camera-only analysis. Widgets and Live Activities need device and provisioning checks. AirPods head motion, iPhone Duo placement, Apple TV, running analysis, accounts, and a server-side model need separate evidence and design.
+Next we want to test consecutive sets on iPhones and have trainers review the cues. Apple Watch timing and haptics can then be tested against camera-only analysis. Widgets and Live Activities need device and provisioning checks. AirPods head motion, iPhone Duo placement, Apple TV, running analysis, accounts, and a server-side model need separate evidence and design.
 
 ---
 
-## For Contributors and Agents
+## Contributing
 
-Rules, commands and the definition of done are in [AGENTS.md](AGENTS.md). Update this README's status when behavior changes.
+See [development and test instructions](AGENTS.md). Update this README when behaviour changes.
+
+The [app icon](Finn/Finn/AppIcon.icon) opens in Xcode 27’s Icon Composer. Its layers also supply the launch mark, onboarding mark and website favicon.
 
 ---
 
 ## Presentation
 
-[**Finn — Stronger Starts Together**](Design/Presentation/Finn-Keynote-2026-10-16/keynote/output/Finn%20%E2%80%94%20Stronger%20Starts%20Together.key) is the single final five-minute Keynote presentation.
+[**Finn — Stronger Starts Together**](Design/Presentation/Finn-Keynote-2026-10-16/keynote/output/Finn%20%E2%80%94%20Stronger%20Starts%20Together.key) is our five-minute Build Challenge presentation.
 
 ## Open the Project
 
