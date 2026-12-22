@@ -31,17 +31,24 @@ Choose one of six exercises:
 | **Side-view** | Squat, push-up, static lunge, stiff-leg deadlift |
 | **Shoulder-movement** | Pull-ups, bar muscle-ups |
 
-The camera shows framing and a pose overlay, counts reps live, and supports manual or hands-free sets. The white Stop set button ends the set. The white action below the result starts another set or returns to the guided workout. Done stays below the results while you scroll and finishes the session. Counts and selected observations can be spoken through the system audio route. When one camera review catches up on several reps, the iPhone and Watch show a measured technique cue ahead of count encouragement. Count encouragement uses fixed wording so it does not delay personalisation of the next technique cue.
+You can start and stop a set yourself or let Finn do it hands-free. The camera preview shows which joints Finn can see. You can hear rep counts and observations through your usual audio output. If several reps register at once, the iPhone and Watch give the technique cue first.
 
-The counter follows one side for the set. If the best-covered side has a tracking gap or a drifting anchor, Finn checks the other side against the same limits. A complete return can count on the final frame. A pause followed by a deeper bend stays within the same rep. Squats counted from hips and push-ups counted from shoulders are saved without posture advice or range comparisons.
-
-Exercise recognition ignores hidden athletes. Only confident predictions can decide whether a hanging set was pull-ups or muscle-ups. When the evidence is inconclusive, Finn keeps the selected exercise.
+Tap **Stop set** to see the result. From there you can repeat the set, continue a guided workout or tap **Done** to finish.
 
 ### Results
 
-Each set shows a measured count and **at most one** supported range or posture observation. Weak evidence produces a retake reason or "no supported pattern." Partial sets can retain a count without posture advice. A rep taken during a sustained turn does not supply side-view technique evidence. The measured count stays available, and range comparisons require a consistent view. When multiple people are visible, the 3D camera-angle estimate must agree with the tracked athlete’s torso.
+Finn shows a count and at most one observation about range or posture. Sometimes it can count a rep even when it can't see enough to offer advice. For example, if your ankles fall outside the frame during a squat, Finn can follow your hips. For push-ups it can follow your shoulders. In either case you get a count without a range comparison or posture advice.
 
-> **Note:** A squat whose knee and ankle Vision cannot read often enough (phone on the floor, feet at the picture's edge, person turning or stepping out of view and back) is counted from the hips going down and up, without posture advice; a front view is counted the same way, with a tip to turn (15 October).
+<details>
+<summary>How Finn handles gaps in tracking</summary>
+
+- Finn follows one side of the body. If it loses track or the reference point drifts, it checks the other side against the same limits.
+- Pausing and bending deeper still counts as one rep. Returning to the starting position on the last frame can complete it.
+- Turning during a rep can rule it out of side-view comparisons without losing the count. For a front-facing squat, Finn suggests turning sideways.
+- When several people are visible, the estimated camera angle must agree with the tracked person's torso. Exercise recognition ignores hidden athletes.
+- Finn keeps your choice of pull-ups or muscle-ups unless it can confidently tell them apart. If the view is too poor, it explains why you should try again.
+
+</details>
 
 Side-view form checks produce an observation when a fault appears on **at least two reps**:
 
