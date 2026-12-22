@@ -1,6 +1,6 @@
 # Project documents
 
-The root [README](../README.md) owns current build status. [Planning](../planning.md) records earlier technical choices and validation gates; its implementation status may be superseded.
+For the current build, start with the [README](../README.md). [Planning](../planning.md) explains earlier design decisions and how the team tested them. Some details have since changed.
 
 | Area | Start here |
 | --- | --- |
