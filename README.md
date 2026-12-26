@@ -31,7 +31,7 @@ Choose one of six exercises:
 | **Side-view** | Squat, push-up, static lunge, stiff-leg deadlift |
 | **Shoulder-movement** | Pull-ups, bar muscle-ups |
 
-You can start and stop a set yourself or let Finn do it hands-free. The camera preview shows which joints Finn can see. You can hear rep counts and observations through your usual audio output. If several reps register at once, the iPhone and Watch give the technique cue first.
+On the setup screen, use the plus button in the toolbar to create a workout. Start a set has its own row at the bottom. You can start and stop a set yourself or let Finn do it hands-free. The camera preview shows which joints Finn can see. You can hear rep counts and observations through your usual audio output. If several reps register at once, the iPhone and Watch give the technique cue first.
 
 Tap **Stop set** to see the result. From there you can repeat the set, continue a guided workout or tap **Done** to finish.
 

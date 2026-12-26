@@ -167,6 +167,26 @@ final class ProgressAndWorkoutUITests: XCTestCase {
             .descendants(matching: .any)["posture.moments"].exists)
     }
 
+    @MainActor
+    func testSetupKeepsNewWorkoutClearOfStartInBothLanguages() {
+        for language in ["en", "fr"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-finn-ui-demo", "-AppleLanguages", "(\(language))"]
+            app.launch()
+            app.openWorkoutTab()
+            let start = app.buttons["home.start"]
+            let create = app.buttons["workout.new"]
+            XCTAssertTrue(start.waitForExistence(timeout: 5))
+            XCTAssertTrue(create.waitForExistence(timeout: 5))
+            XCTAssertTrue(start.isHittable && create.isHittable)
+            XCTAssertFalse(start.frame.intersects(create.frame))
+            create.tap()
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "plan.exercise."))
+            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 8))
+            app.terminate()
+        }
+    }
+
     /// the Workout tab shows the next workout and history; Launch workout opens setup, and camera
     /// privacy from setup comes back to setup
     @MainActor

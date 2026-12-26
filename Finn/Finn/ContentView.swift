@@ -854,23 +854,17 @@ struct ContentView: View {
 
     private var workoutSetup: some View {
         workoutSetupScroll
-            .overlay(alignment: .bottomTrailing) {
-                Button {
-                    workoutPlanNeedsGeneration = true
-                    workoutPlanDraft = PersonalisedWorkoutRules.make(context: workoutPlanningContext)
-                } label: {
-                    Label("New workout", systemImage: "plus")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 48)
-                        .foregroundStyle(.primary)
-                        .background(AppPageStyle.surface, in: Capsule())
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        workoutPlanNeedsGeneration = true
+                        workoutPlanDraft = PersonalisedWorkoutRules.make(context: workoutPlanningContext)
+                    } label: {
+                        Label("New workout", systemImage: "plus")
+                    }
+                    .accessibilityIdentifier("workout.new")
+                    .accessibilityHint("Composes a workout from your saved sets")
                 }
-                .buttonStyle(.plain)
-                .padding(.trailing, 20)
-                .padding(.bottom, 16)
-                .accessibilityIdentifier("workout.new")
-                .accessibilityHint("Composes a workout from your saved sets")
             }
             .sheet(item: $workoutPlanDraft, onDismiss: {
                 guard let plan = pendingWorkoutStart else { return }
@@ -967,7 +961,7 @@ struct ContentView: View {
                         Task { await model.startPreview() }
                     }
                 } label: {
-                    PrimaryActionLabel(title: "Start a set")
+                    PrimaryActionLabel(title: "Start a set", tone: .dark)
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("home.start")

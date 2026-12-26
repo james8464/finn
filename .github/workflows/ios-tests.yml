@@ -18,6 +18,8 @@ jobs:
     name: ${{ matrix.suite }}
     runs-on: xcode-27
     strategy:
+      # Extra macOS jobs can expire waiting for a hosted runner. Queue them here instead.
+      max-parallel: 2
       fail-fast: false
       matrix:
         suite: [analysis, replay, interface-1, interface-2, interface-3]

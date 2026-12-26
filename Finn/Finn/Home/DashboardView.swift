@@ -39,7 +39,7 @@ enum DashboardStyle {
     static let coachFillBottom = 0.3
     /// Try Finn wears the same neon glass, brighter: a denser pink, a wider edge and a stronger glow
     static let tryFinnSurface = FinnCardSurface(
-        fillTop: 0.8,
+        fillTop: 0.65,
         fillBottom: 0.5,
         glow: 0.75,
         glowRadius: 20,

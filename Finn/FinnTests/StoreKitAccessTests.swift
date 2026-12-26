@@ -3,6 +3,7 @@ import Foundation
 import StoreKit
 import StoreKitTest
 import Testing
+import UIKit
 @testable import Finn
 
 /// Xcode's local storefront only. The simulator can read the source catalog on the Mac.
@@ -47,7 +48,7 @@ struct StoreKitAccessTests {
         #expect(await !gate.allowsNewWorkout(at: .now))
         for plan in [CoachPlan.trial, .weekly, .annual] {
             let transaction = try await session.buyProduct(identifier: plan.productID)
-            #expect(transaction.environment == .xcode)
+            try #require(transaction.environment == .xcode)
             if plan == .trial {
                 #expect(transaction.offer?.type == .introductory)
             }
@@ -65,6 +66,28 @@ struct StoreKitAccessTests {
             #expect(await !gate.allowsNewWorkout(at: .now))
             #expect(!gate.isSubscribed)
         }
+
+        let storefront = try await Product.products(for: [CoachPlan.weekly.productID])
+        let weekly = try #require(storefront.first)
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
+        do {
+            if case .userCancelled = try await weekly.purchase(confirmIn: scene) {
+                #expect(await !gate.allowsNewWorkout(at: .now))
+            } else {
+                Issue.record("The cancelled purchase returned a different result")
+            }
+        } catch StoreKitError.userCancelled {
+            #expect(await !gate.allowsNewWorkout(at: .now))
+        }
+        try await session.setSimulatedError(.generic(.notAvailableInStorefront), forAPI: .purchase)
+        do {
+            _ = try await weekly.purchase(confirmIn: scene)
+            Issue.record("The unavailable product did not report a purchase error")
+        } catch StoreKitError.notAvailableInStorefront {
+            #expect(await !gate.allowsNewWorkout(at: .now))
+        }
+        try await session.setSimulatedError(nil, forAPI: .purchase)
 
         // A catalog entry outside the three plans offered by Finn must not unlock Coach+.
         let other = try await session.buyProduct(identifier: "ai.mwm.build.challenge.team.08.monthly.07.ft.06.99")
