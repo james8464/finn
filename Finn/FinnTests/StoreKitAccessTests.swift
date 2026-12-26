@@ -35,6 +35,7 @@ final class StoreKitCatalogTests: XCTestCase {
         XCTAssertEqual(trial.productID, CoachPlan.trial.productID)
         XCTAssertEqual(trial.offer?.type, .introductory)
         XCTAssertEqual(trial.price, 0)
+        await trial.finish()
     }
 }
 
@@ -58,7 +59,7 @@ struct StoreKitAccessTests {
 
         // StoreKitTest changes the storefront before currentEntitlements reflects the update.
         func waitForEntitlement(_ id: String, active: Bool) async throws {
-            for _ in 0 ..< 50 {
+            for _ in 0 ..< 150 {
                 var present = false
                 for await _ in Transaction.currentEntitlements(for: id) {
                     present = true
@@ -95,6 +96,7 @@ struct StoreKitAccessTests {
             let restored = access()
             await restored.refresh()
             #expect(restored.isSubscribed)
+            await transaction.finish()
             try session.disableAutoRenewForTransaction(identifier: UInt(transaction.id))
             await gate.refresh()
             #expect(gate.isSubscribed)
@@ -104,18 +106,28 @@ struct StoreKitAccessTests {
             #expect(!gate.isSubscribed)
         }
 
+        // Isolate the error cases from recently expired subscriptions in the same group.
+        session.clearTransactions()
+        try #require(session.allTransactions().isEmpty)
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
+        try #require(await session.simulatedError(forAPI: .purchase) != nil)
         do {
-            if case .userCancelled = try await weekly.purchase(confirmIn: scene) {
+            let result = try await weekly.purchase(confirmIn: scene)
+            if case .userCancelled = result {
                 #expect(await !gate.allowsNewWorkout(at: .now))
             } else {
-                Issue.record("The cancelled purchase returned a different result")
+                if case .pending = result {
+                    Issue.record("The cancelled purchase became pending")
+                } else {
+                    Issue.record("The cancelled purchase returned a transaction")
+                }
             }
         } catch StoreKitError.userCancelled {
             #expect(await !gate.allowsNewWorkout(at: .now))
         }
         try await session.setSimulatedError(.generic(.notAvailableInStorefront), forAPI: .purchase)
+        try #require(await session.simulatedError(forAPI: .purchase) != nil)
         do {
             _ = try await weekly.purchase(confirmIn: scene)
             Issue.record("The unavailable product did not report a purchase error")
@@ -129,6 +141,7 @@ struct StoreKitAccessTests {
         try await waitForEntitlement(other.productID, active: true)
         await gate.refresh()
         #expect(!gate.isSubscribed)
+        await other.finish()
     }
 }
 #endif
