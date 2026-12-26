@@ -390,7 +390,7 @@ struct CoachView: View {
                     }
                     Text(isCoach ? Self.formatted(message.text) : AttributedString(message.text))
                         .font(.body)
-                        .foregroundStyle(isCoach ? Color.primary : Color.black)
+                        .foregroundStyle(isCoach ? Color.primary : Color.white)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                 }
@@ -398,7 +398,7 @@ struct CoachView: View {
                     Text(CoachTimeline.time(of: message.sentAt))
                         .font(.caption2)
                         .monospacedDigit()
-                        .foregroundStyle(isCoach ? HomeStyle.supportingText : Color.black.opacity(0.6))
+                        .foregroundStyle(isCoach ? HomeStyle.supportingText : Color.white)
                 }
             }
             .padding(.horizontal, 14)

@@ -57,8 +57,8 @@ struct IntroAction: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 20)
             .frame(maxWidth: .infinity, minHeight: 60)
-            .foregroundStyle(.black)
-            .background(DashboardStyle.accent, in: shape)
+            .foregroundStyle(.white)
+            .background(AppPageStyle.action, in: shape)
         }
         .buttonStyle(PressableStyle())
     }

@@ -33,7 +33,7 @@ struct PersonalizationOfferView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 4) {
                 Button { answer(true) } label: {
-                    WrappingText(text: String(localized: "Continue"), colour: .black, alignment: .center)
+                    WrappingText(text: String(localized: "Continue"), colour: .white, alignment: .center)
                         .frame(maxWidth: .infinity, minHeight: 32)
                 }
                 .buttonStyle(.borderedProminent)

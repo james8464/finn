@@ -9,7 +9,7 @@ struct StrengthBar: Identifiable, Equatable {
     let isProjected: Bool
 }
 
-/// best sets as solid pink bars, estimates as faint ones. The first `revealed` bars stand at full
+/// best sets as stronger pink bars, estimates as faint ones. The first `revealed` bars stand at full
 /// height; the rest, and every bar while `collapsed`, lie flat and clear so the section can
 /// animate them out and back in
 struct StrengthChart: View {
@@ -27,7 +27,7 @@ struct StrengthChart: View {
                 y: .value("Reps", stands ? bar.value : 0),
                 width: .ratio(0.6)
             )
-            .foregroundStyle(DashboardStyle.accent.opacity(bar.isProjected ? 0.35 : 1))
+            .foregroundStyle(DashboardStyle.accent.opacity(bar.isProjected ? 0.35 : 0.75))
             .cornerRadius(4)
             .opacity(stands ? 1 : 0)
             .accessibilityLabel(bar.date.formatted(date: .abbreviated, time: .omitted))

@@ -6,7 +6,7 @@ enum AppPageStyle {
     static let surface = Color(uiColor: .secondarySystemGroupedBackground)
     static let tint = Color(red: 1, green: 0.47, blue: 0.71)
     static let secondaryText = Color(uiColor: .label.withAlphaComponent(0.72))
-    static let action = Color(red: 1, green: 45 / 255, blue: 146 / 255)
+    static let action = DashboardStyle.accent.opacity(0.65)
 }
 
 struct AppSurface: ViewModifier {

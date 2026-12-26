@@ -32780,6 +32780,12 @@
     },
     "You seem not ready to start training now. I can offer you one training for free.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a free workout with me. You can start one every 14 days."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -32789,7 +32795,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas encore le moment de t'entraîner ? Je peux t'offrir une séance gratuite."
+            "value": "Essaie une séance gratuite avec moi. Tu peux en faire une tous les 14 jours."
           }
         }
       }

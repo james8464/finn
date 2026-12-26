@@ -155,8 +155,8 @@ struct DemoCameraCard: View {
                     Spacer()
                     Text("DEMO").font(.caption2.bold()).tracking(1)
                         .padding(.horizontal, 10).padding(.vertical, 7)
-                        .foregroundStyle(.black)
-                        .background(DashboardStyle.accent, in: Capsule())
+                        .foregroundStyle(.white)
+                        .background(AppPageStyle.action, in: Capsule())
                 }
                 Spacer()
                 let layout = typeSize.isAccessibilitySize

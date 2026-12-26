@@ -93,7 +93,8 @@ struct StrengthSection: View {
                 layout {
                     Button("Project", systemImage: "chart.line.uptrend.xyaxis") { project(trend) }
                         .buttonStyle(.borderedProminent)
-                        .tint(DashboardStyle.accent)
+                        .tint(AppPageStyle.action)
+                        .foregroundStyle(.white)
                         .disabled(isAnimating || projection?.horizon == horizon)
                         .accessibilityIdentifier("strength.project")
                     if projection != nil {
