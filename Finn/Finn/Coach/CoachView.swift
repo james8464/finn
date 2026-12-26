@@ -123,11 +123,18 @@ struct CoachView: View {
                     // like a messaging app: the day above its first message, a thin line after
                     // a pause, the time on each message
                     let turns = Array(conversation.messages.dropFirst())
-                    ForEach(Array(turns.enumerated()), id: \.element.id) { index, message in
-                        if let marker = CoachTimeline.marker(for: message, after: index > 0 ? turns[index - 1] : nil) {
-                            timelineMarker(marker)
+                    let indexed = Array(turns.enumerated())
+                    ForEach(indexed.dropLast(2), id: \.element.id) { index, message in
+                        transcriptRow(message, after: index > 0 ? turns[index - 1] : nil)
+                    }
+                    // Keep the last question accessible when a long reply fills the viewport.
+                    // Earlier history can still scroll out of the lazy stack.
+                    if !turns.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            ForEach(indexed.suffix(2), id: \.element.id) { index, message in
+                                transcriptRow(message, after: index > 0 ? turns[index - 1] : nil)
+                            }
                         }
-                        bubble(message).id(message.id)
                     }
                     if conversation.isAnswering, let draft = conversation.draftReply, !draft.isEmpty {
                         bubble(CoachMessage(role: .coach, text: draft), identifier: "coach.draft", showsTime: false)
@@ -167,7 +174,7 @@ struct CoachView: View {
                 isUserScrolling = phase == .tracking || phase == .interacting || phase == .decelerating
             }
             .onChange(of: conversation.messages.last?.id) { _, _ in
-                // The conversation is capped at 40 messages, so its count eventually stops changing.
+                // The conversation has a storage limit, so its count eventually stops changing.
                 guard followsLatestReply || conversation.messages.last?.role == .person else {
                     return
                 }
@@ -185,6 +192,14 @@ struct CoachView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func transcriptRow(_ message: CoachMessage, after previous: CoachMessage?) -> some View {
+        if let marker = CoachTimeline.marker(for: message, after: previous) {
+            timelineMarker(marker)
+        }
+        bubble(message).id(message.id)
     }
 
     private var composer: some View {

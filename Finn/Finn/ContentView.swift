@@ -1417,10 +1417,12 @@ struct ContentView: View {
                     WrappingText(text: String(localized: "Language"))
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                Button("Choose app language") {
+                Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                } label: {
+                    WrappingText(text: String(localized: "Choose app language"), colour: UIColor(AppPageStyle.tint))
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel("Choose app language")
                 .accessibilityIdentifier("options.language")
             } footer: {
                 WrappingText(text: String(localized: "Change the language in iPhone Settings."),
@@ -1428,11 +1430,15 @@ struct ContentView: View {
             }
 
             Section {
-                Button("Replay the welcome", action: replayOnboarding)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("options.replayOnboarding")
+                Button(action: replayOnboarding) {
+                    WrappingText(text: String(localized: "Replay the welcome"), colour: UIColor(AppPageStyle.tint))
+                }
+                .accessibilityLabel("Replay the welcome")
+                .accessibilityIdentifier("options.replayOnboarding")
             } header: {
-                Text("Welcome")
+                WrappingText(text: String(localized: "Welcome"),
+                             style: .footnote, weight: .semibold, colour: .secondaryLabel)
+                    .accessibilityAddTraits(.isHeader)
             } footer: {
                 WrappingText(text: String(localized: "Review your training preferences."),
                              style: .footnote, colour: .secondaryLabel)
