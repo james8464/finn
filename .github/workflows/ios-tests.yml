@@ -34,14 +34,15 @@ jobs:
         run: |
           xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
           DEVICE_ID=$(python3 - <<'PY'
-          import json, os
+          import json, os, re
           with open(os.environ['RUNNER_TEMP'] + '/devices.json') as file:
               runtimes = json.load(file)['devices']
           # Match the development device when possible. Never let a Duo-only runtime
           # take precedence over a newer standard phone.
           def rank(item):
               runtime, device = item
-              version = tuple(map(int, runtime.rsplit('iOS-', 1)[1].split('-')))
+              # Hosted runtimes may append a hardware suffix such as -iPhone19-1.
+              version = tuple(map(int, re.search(r'iOS-(27(?:-[0-9]+)*)', runtime)[1].split('-')))
               return ('Duo' not in device['name'], version, device['name'] == 'iPhone 18 Pro')
           candidates = [(runtime, device) for runtime, devices in runtimes.items()
                         if 'iOS-27' in runtime for device in devices if device['name'].startswith('iPhone')]
@@ -83,7 +84,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
       - name: Check Release startup and navigation
         timeout-minutes: 35
-        if: ${{ !cancelled() && matrix.suite == 'analysis' }}
+        if: ${{ !cancelled() && matrix.suite == 'analysis' && env.DEVICE_ID != '' }}
         run: |
           xcodebuild test \
             -project Finn/Finn.xcodeproj \
@@ -136,7 +137,7 @@ jobs:
         run: python3 -m unittest discover -s docs/validation -p 'test_*.py'
       - name: Upload failed test report
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: finn-test-report-${{ matrix.suite }}
           path: |
