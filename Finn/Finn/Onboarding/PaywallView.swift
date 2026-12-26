@@ -569,12 +569,9 @@ struct PaywallView: View {
             notice = .unavailable
             return
         }
-        let productIDs = Set(CoachPlan.allCases.map(\.productID))
-        for await entitlement in Transaction.currentEntitlements {
-            if case .verified(let transaction) = entitlement, productIDs.contains(transaction.productID) {
-                next()
-                return
-            }
+        if await WorkoutAccess.hasCoachPlus() {
+            next()
+            return
         }
         notice = .nothingToRestore
     }

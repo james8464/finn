@@ -85,16 +85,22 @@
       <section>
         <h2>Coach (optional, Apple Intelligence)</h2>
         <p>
-          When you ask the coach a question, Finn gives Apple's Foundation Models framework the question,
-          recent saved set summaries (exercise, reps, date and observations), and your selected training goal
-          and experience level if you provided them at first launch. Favorite exercises and spoken feedback
-          preferences are not included. No image, video or pose point is included. On an iPhone with an
-          available Apple Intelligence model, the on-device model selects relevant saved sets. This build does
-          not request Private Cloud Compute. If the model is unavailable, takes too long, or returns an
-          invalid selection, Finn shows a fixed response. Finn always writes the displayed response from saved
-          measurements; model-written coaching prose is never shown. Finn has no server and uses no
-          third-party model provider. Your conversation with the coach stays on your iPhone and is deleted
-          with your other local data.
+          Finn keeps your conversation on your iPhone. When available, Apple Intelligence can write
+          replies and suggest workouts on your device. It may use your question, recent conversation
+          and training preferences. For training questions, context can include saved set summaries
+          such as exercise names, dates, counts and observations. Camera images and pose traces stay
+          out of the model. Finn does not request Private Cloud Compute. Some questions use saved
+          records directly. When the model is unavailable, Finn can still show local information.
+          Delete all local data clears your chat.
+        </p>
+      </section>
+      <section>
+        <h2>Subscriptions and the last set widget</h2>
+        <p>
+          Apple processes Coach+ purchases. Finn checks subscription status with StoreKit and keeps
+          the date of your last free workout on your iPhone. The app shares a summary of your last
+          measured set with its widget through local storage. The widget does not receive camera
+          images or Health data. Deleting local data does not cancel an Apple subscription.
         </p>
       </section>
       <section>

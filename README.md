@@ -76,7 +76,7 @@ First launch asks for a goal, experience level, favourite exercises, and spoken 
 
 Coach is a chat with Finn on the on-device Apple Intelligence model, streamed word by word in the person's language. It knows the onboarding answers and sees saved sets only when a question is about training; it must quote their labels and numbers exactly, never invent results, and give no medical advice. The thread is kept between launches and cleared by Delete all data. If the saved workout context changes while a reply is streaming, Coach clears the draft and answers from the updated records. Direct questions about the latest set use the saved record without model inference. Coach invites a greeting only on the first turn. For short acknowledgements such as “OK”, Finn checks the complete reply for numbers and set or rep claims before displaying it. If two attempts fail that check, Finn uses its local fallback. When the model is unavailable, Finn says why and lists the saved records; when it declines, Finn answers with fixed text. Private Cloud Compute is not used (the app lacks the entitlement). A Claude demo engine exists in Debug builds only.
 
-Onboarding ends with the Finn Coach+ offer (weekly or annual subscription, StoreKit, local test catalog in `Finn/TestConfig.storekit`). Without Finn Coach+, one free workout is allowed every 14 days ([`WorkoutAccess.swift`](Finn/Finn/Workout/WorkoutAccess.swift)); demo input and tests are not limited. If StoreKit returns no eligible plans, the paywall offers Finn Free and a retry. App Store purchase behavior still needs production verification.
+Onboarding ends with the Finn Coach+ offer (weekly or annual subscription, StoreKit, local test catalog in `Finn/TestConfig.storekit`). Access and Restore Purchases check the same three Coach+ product IDs. Without Finn Coach+, one free workout is allowed every 14 days ([`WorkoutAccess.swift`](Finn/Finn/Workout/WorkoutAccess.swift)); demo input and tests are not limited. If StoreKit returns no eligible plans, the paywall offers Finn Free and a retry. App Store purchase behavior still needs production verification.
 
 ### Apple Watch
 
@@ -99,7 +99,7 @@ The embedded extension shows the last measured set and can open the camera on it
 | Item | Detail |
 |------|--------|
 | Bundle ID | `ai.mwm.build.challenge.team.08` |
-| Apple Developer team in the project | `2FN6Y5NHS5` |
+| Apple Developer team in the project | `ZUQ3ZP29N4` |
 | Analytics SDK | None in the checked-in project |
 | StoreKit catalog and paywall | Finn Coach+ offer, free-workout limit and local test catalog implemented; production verification pending |
 | Privacy draft | [docs/release/app-privacy-answers.md](docs/release/app-privacy-answers.md) — review against the final signed archive before publication |
@@ -160,7 +160,7 @@ open Finn/Finn.xcodeproj
 # 3. Build and run (⌘R)
 ```
 
-The checked-in project signs with team `2FN6Y5NHS5`; device builds require that team's provisioning for the app, Watch, widget, HealthKit, and App Group capabilities. A separate development-signed build under James's team has been installed and launched on an iPhone 16 Pro Max.
+The checked-in project signs with team `ZUQ3ZP29N4`; device builds require that team's provisioning for the app, Watch, widget, HealthKit, and App Group capabilities. A separate development-signed build under James's team has been installed and launched on an iPhone 16 Pro Max.
 
 | Resource | Link |
 |----------|------|

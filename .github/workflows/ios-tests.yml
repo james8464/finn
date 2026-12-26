@@ -22,12 +22,14 @@ jobs:
       matrix:
         suite: [analysis, replay, interface-1, interface-2, interface-3]
     # Separate machines isolate UI state; tests stay sequential within each simulator.
-    timeout-minutes: 90
+    # Reserve time to summarize and upload results even when XCTest stalls.
+    timeout-minutes: 125
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Select iOS 27 iPhone simulator
+        timeout-minutes: 10
         if: matrix.suite != 'replay'
         run: |
           xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
@@ -35,17 +37,24 @@ jobs:
           import json, os
           with open(os.environ['RUNNER_TEMP'] + '/devices.json') as file:
               runtimes = json.load(file)['devices']
-          iphones = [device for runtime, devices in runtimes.items() if 'iOS-27' in runtime
-                     for device in devices if device['name'].startswith('iPhone')]
-          if not iphones:
+          # Match the development device when possible. Never let a Duo-only runtime
+          # take precedence over a newer standard phone.
+          def rank(item):
+              runtime, device = item
+              version = tuple(map(int, runtime.rsplit('iOS-', 1)[1].split('-')))
+              return ('Duo' not in device['name'], version, device['name'] == 'iPhone 18 Pro')
+          candidates = [(runtime, device) for runtime, devices in runtimes.items()
+                        if 'iOS-27' in runtime for device in devices if device['name'].startswith('iPhone')]
+          if not candidates:
               raise SystemExit('No iOS 27 iPhone simulator is available')
-          print(iphones[0]['udid'])
+          print(max(candidates, key=rank)[1]['udid'])
           PY
           )
           echo "DEVICE_ID=$DEVICE_ID" >> "$GITHUB_ENV"
           # Wait for SpringBoard before XCTest starts its accessibility session.
           xcrun simctl bootstatus "$DEVICE_ID" -b
       - name: Test analysis and iPhone flows
+        timeout-minutes: ${{ matrix.suite == 'analysis' && 65 || 100 }}
         if: matrix.suite != 'replay'
         env:
           TEST_RUNNER_FINN_VIDEO_FILE: ${{ github.workspace }}/tools/replay/fixtures/squat-six-reps.mp4
@@ -68,10 +77,12 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/Finn.xcresult" \
             -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
             -jobs 2 \
             -collect-test-diagnostics never \
             CODE_SIGNING_ALLOWED=NO
       - name: Check Release startup and navigation
+        timeout-minutes: 35
         if: ${{ !cancelled() && matrix.suite == 'analysis' }}
         run: |
           xcodebuild test \
@@ -82,12 +93,13 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/Finn-Release.xcresult" \
             -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
             -jobs 2 \
             -collect-test-diagnostics never \
             -only-testing:FinnUITests/DashboardUITests/testProductionLaunchRendersAllTabsAndDestinations \
             ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
-      - name: Show failed test messages
-        if: failure() && matrix.suite != 'replay'
+      - name: Summarize completed tests
+        if: ${{ !cancelled() && matrix.suite != 'replay' }}
         run: |
           # Print both summaries before the potentially large result bundles are uploaded.
           for build in Finn Finn-Release; do
@@ -96,8 +108,11 @@ jobs:
             summary="$RUNNER_TEMP/$build-summary.json"
             xcrun xcresulttool get test-results summary --path "$bundle" > "$summary" || continue
             python3 - "$summary" <<'PY'
-          import json, sys
+          import json, os, sys
           summary = json.load(open(sys.argv[1]))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as report:
+              totals = [f"{summary.get(key + 'Tests', '?')} {key}" for key in ('passed', 'failed', 'skipped')]
+              print(os.path.basename(sys.argv[1]), *totals, sep=" · ", end="\n\n", file=report)
           for failure in summary.get("testFailures", []):
               message = failure.get("failureText") or "Test failed"
               name = failure.get("testIdentifierString") or failure.get("testName")
