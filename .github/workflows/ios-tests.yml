@@ -15,24 +15,24 @@ concurrency:
 
 jobs:
   checks:
-    name: ${{ matrix.suite }}
+    name: Finn verification
     runs-on: xcode-27
-    strategy:
-      # Extra macOS jobs can expire waiting for a hosted runner. Queue them here instead.
-      max-parallel: 2
-      fail-fast: false
-      matrix:
-        suite: [analysis, replay, interface-1, interface-2, interface-3]
-    # Separate machines isolate UI state; tests stay sequential within each simulator.
-    # Reserve time to summarize and upload results even when XCTest stalls.
-    timeout-minutes: 125
+    # Reuse one allocation and its build products. Additional macOS allocations
+    # repeatedly expired before checkout. Preserve separate test and result steps.
+    timeout-minutes: 350
+    env:
+      TEST_RUNNER_FINN_VIDEO_FILE: ${{ github.workspace }}/tools/replay/fixtures/squat-six-reps.mp4
+      TEST_RUNNER_FINN_VIDEO_POSES: ${{ github.workspace }}/tools/replay/fixtures/squat-six-reps-poses.json
+      TEST_RUNNER_FINN_VIDEO_SECONDS: '12'
+      TEST_RUNNER_FINN_VIDEO_EXPECTED_REPS: '6'
+      TEST_RUNNER_FINN_VIDEO_OCCLUDED_FILE: ${{ github.workspace }}/tools/replay/fixtures/squat-feet-hidden.mp4
+      TEST_RUNNER_FINN_VIDEO_OCCLUDED_POSES: ${{ github.workspace }}/tools/replay/fixtures/squat-feet-hidden-poses.json
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Select iOS 27 iPhone simulator
         timeout-minutes: 10
-        if: matrix.suite != 'replay'
         run: |
           xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
           DEVICE_ID=$(python3 - <<'PY'
@@ -56,48 +56,12 @@ jobs:
           echo "DEVICE_ID=$DEVICE_ID" >> "$GITHUB_ENV"
           # Wait for SpringBoard before XCTest starts its accessibility session.
           xcrun simctl bootstatus "$DEVICE_ID" -b
-      - name: Test analysis and iPhone flows
-        timeout-minutes: ${{ matrix.suite == 'analysis' && 65 || 100 }}
-        if: matrix.suite != 'replay'
-        env:
-          TEST_RUNNER_FINN_VIDEO_FILE: ${{ github.workspace }}/tools/replay/fixtures/squat-six-reps.mp4
-          TEST_RUNNER_FINN_VIDEO_POSES: ${{ github.workspace }}/tools/replay/fixtures/squat-six-reps-poses.json
-          TEST_RUNNER_FINN_VIDEO_SECONDS: '12'
-          TEST_RUNNER_FINN_VIDEO_EXPECTED_REPS: '6'
-          TEST_RUNNER_FINN_VIDEO_OCCLUDED_FILE: ${{ github.workspace }}/tools/replay/fixtures/squat-feet-hidden.mp4
-          TEST_RUNNER_FINN_VIDEO_OCCLUDED_POSES: ${{ github.workspace }}/tools/replay/fixtures/squat-feet-hidden-poses.json
-        run: |
-          # A clean simulator exposes the local storefront to the next app process.
-          if [[ "${{ matrix.suite }}" == analysis ]]; then
-            xcodebuild test -project Finn/Finn.xcodeproj -scheme Finn \
-              -only-testing:FinnTests/StoreKitCatalogTests \
-              -destination "platform=iOS Simulator,id=$DEVICE_ID" \
-              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-              -resultBundlePath "$RUNNER_TEMP/Catalog.xcresult" \
-              -parallel-testing-enabled NO -test-timeouts-enabled YES \
-              -default-test-execution-time-allowance 600 -jobs 2 \
-              -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO
-          fi
-          TEST_TARGETS=$(python3 tools/ci_test_groups.py "${{ matrix.suite }}")
-          test_arguments=()
-          while IFS= read -r target; do
-            test_arguments+=("-only-testing:$target")
-          done <<< "$TEST_TARGETS"
-          xcodebuild test \
-            -project Finn/Finn.xcodeproj \
-            -scheme Finn \
-            "${test_arguments[@]}" \
-            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -resultBundlePath "$RUNNER_TEMP/Finn.xcresult" \
-            -parallel-testing-enabled NO \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
-            -jobs 2 \
-            -collect-test-diagnostics never \
-            CODE_SIGNING_ALLOWED=NO
+      - name: Test analysis and local StoreKit
+        timeout-minutes: 65
+        run: bash tools/ci_simulator_tests.sh analysis
       - name: Check Release startup and navigation
         timeout-minutes: 35
-        if: ${{ !cancelled() && matrix.suite == 'analysis' && env.DEVICE_ID != '' }}
+        if: ${{ !cancelled() && env.DEVICE_ID != '' }}
         run: |
           xcodebuild test \
             -project Finn/Finn.xcodeproj \
@@ -112,11 +76,23 @@ jobs:
             -collect-test-diagnostics never \
             -only-testing:FinnUITests/DashboardUITests/testProductionLaunchRendersAllTabsAndDestinations \
             ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+      - name: Test interface group 1
+        if: ${{ !cancelled() && env.DEVICE_ID != '' }}
+        timeout-minutes: 100
+        run: bash tools/ci_simulator_tests.sh interface-1
+      - name: Test interface group 2
+        if: ${{ !cancelled() && env.DEVICE_ID != '' }}
+        timeout-minutes: 100
+        run: bash tools/ci_simulator_tests.sh interface-2
+      - name: Test interface group 3
+        if: ${{ !cancelled() && env.DEVICE_ID != '' }}
+        timeout-minutes: 100
+        run: bash tools/ci_simulator_tests.sh interface-3
       - name: Summarize completed tests
-        if: ${{ !cancelled() && matrix.suite != 'replay' }}
+        if: ${{ !cancelled() }}
         run: |
           # Print all summaries before the potentially large result bundles are uploaded.
-          for build in Catalog Finn Finn-Release; do
+          for build in Catalog analysis Finn-Release interface-1 interface-2 interface-3; do
             bundle="$RUNNER_TEMP/$build.xcresult"
             [[ -d "$bundle" ]] || continue
             summary="$RUNNER_TEMP/$build-summary.json"
@@ -135,27 +111,28 @@ jobs:
           PY
           done
       - name: Test analysis and Coach logic without a simulator
-        if: ${{ !cancelled() && matrix.suite == 'replay' }}
+        if: ${{ !cancelled() }}
         # Keep CPU-heavy live replays separate from the model timeout checks.
         env:
           FINN_COUNT_SWEEP: '1'
         run: zsh tools/test_backend.sh --no-parallel
       - name: Replay generated workout videos through Vision
         timeout-minutes: 30
-        if: ${{ !cancelled() && matrix.suite == 'replay' }}
+        if: ${{ !cancelled() }}
         shell: bash
         run: tools/replay/test_generated_videos.sh 2>&1 | tee "$RUNNER_TEMP/replay.log"
       - name: Test validation scorer
-        if: ${{ !cancelled() && matrix.suite == 'replay' }}
+        if: ${{ !cancelled() }}
         run: python3 -m unittest discover -s docs/validation -p 'test_*.py'
       - name: Upload failed test report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: finn-test-report-${{ matrix.suite }}
+          name: finn-test-report-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/Catalog.xcresult
-            ${{ runner.temp }}/Finn.xcresult
+            ${{ runner.temp }}/analysis.xcresult
+            ${{ runner.temp }}/interface-*.xcresult
             ${{ runner.temp }}/Finn-Release.xcresult
             ${{ runner.temp }}/*-summary.json
             ${{ runner.temp }}/replay.log

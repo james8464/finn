@@ -171,3 +171,7 @@ The checked-in project signs with team `ZUQ3ZP29N4`; device builds require that 
 ---
 
 Built for the October 2026 Build Challenge by James, Klaus, Theophile, and Guilhem.
+
+### Hosted release checks
+
+The GitHub workflow reuses one Xcode 27 runner. It checks the local StoreKit catalog in its own process before the app tests, then runs Release navigation and three UI groups. Each UI group starts with a reset hosted simulator. The backend sweep, video replay and validation scorer run on the same runner. Failures keep their result bundles for three days. The simulator reset script is for disposable GitHub-hosted devices only.
