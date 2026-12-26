@@ -80,7 +80,7 @@ Onboarding ends with the Finn Coach+ offer (weekly or annual subscription, Store
 
 ### Apple Watch
 
-An embedded companion mirrors the exercise, stage and coaching, and shows rep progress for sets with a target. The iPhone starts and stops sets. The Watch offers optional rhythm taps. Physical Watch delivery still needs verification.
+Before the phone connects, the Watch uses its own language. An embedded companion mirrors the exercise, stage and coaching, and shows rep progress for sets with a target. The iPhone starts and stops sets. The Watch offers optional rhythm taps. Physical Watch delivery still needs verification.
 
 ### Apple Health
 
@@ -124,7 +124,7 @@ The app checks visibility, viewpoint, and which person it follows before giving 
 
 > **Important**
 >
-> - **Do not** present synthetic or recorded input as a live camera result.
+> - **Do not** present synthetic or recorded input as a live camera result. Presentation captures keep an example label on screen.
 > - **Do not** claim that Finn diagnoses injury risk, proves safe form, or replaces a trainer.
 
 ---

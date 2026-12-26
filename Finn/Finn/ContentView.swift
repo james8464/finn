@@ -102,11 +102,11 @@ struct ContentView: View {
     #if DEBUG
     @ScaledMetric(relativeTo: .body) private var demoLabelSize = 12.0
     private var isDemo: Bool { ProcessInfo.processInfo.arguments.contains("-finn-ui-demo") }
-    // presentation exports hide debug chrome; input and storage remain synthetic and isolated
+    // Exported examples keep their provenance visible even outside the presentation.
     private var isPresentationCapture: Bool {
         ProcessInfo.processInfo.arguments.contains("-finn-presentation-capture")
     }
-    private var showsDemoIndicator: Bool { isDemo && !isPresentationCapture }
+    private var demoLabel: LocalizedStringKey { isPresentationCapture ? "Example" : "DEMO INPUT" }
     private var isVideoFileInput: Bool { ProcessInfo.processInfo.arguments.contains("-finn-video-file") }
     private var isValidationMode: Bool { ProcessInfo.processInfo.arguments.contains("-finn-validation") }
     private var isCaptureStage: Bool {
@@ -439,7 +439,7 @@ struct ContentView: View {
                 NavigationStack {
                     VStack(spacing: 0) {
                         #if DEBUG
-                        if showsDemoIndicator && !isCaptureStage && !isErrorStage { demoIndicator }
+                        if isDemo && !isCaptureStage && !isErrorStage { demoIndicator }
                         #endif
                         sessionContent
                     }
@@ -508,7 +508,7 @@ struct ContentView: View {
 
     #if DEBUG
     private var demoIndicator: some View {
-        Text("DEMO INPUT")
+        Text(demoLabel)
             .font(.system(size: demoLabelSize, weight: .bold))
             .foregroundStyle(.yellow)
             .padding(.horizontal, 8)
@@ -541,7 +541,7 @@ struct ContentView: View {
                             .accessibilityHidden(model.stage != .ready)
                             #if DEBUG
                             .safeAreaInset(edge: .top, spacing: 0) {
-                                if showsDemoIndicator { demoIndicator }
+                                if isDemo { demoIndicator }
                             }
                             #endif
                             .navigationDestination(item: Binding(
@@ -739,7 +739,7 @@ struct ContentView: View {
         destinationContent(destination)
             #if DEBUG
             .safeAreaInset(edge: .top, spacing: 0) {
-                if showsDemoIndicator { demoIndicator }
+                if isDemo { demoIndicator }
             }
             #endif
     }
@@ -1484,8 +1484,8 @@ struct ContentView: View {
                 .accessibilityHidden(true)
             VStack(spacing: 16) {
                 #if DEBUG
-                if showsDemoIndicator || (isVideoFileInput && !isPresentationCapture) {
-                    Text(isDemo ? "DEMO INPUT" : "VIDEO FILE INPUT")
+                if isDemo || isVideoFileInput {
+                    Text(isDemo ? demoLabel : "VIDEO FILE INPUT")
                         .font(.caption.bold())
                         .foregroundStyle(.black)
                         .padding(6)

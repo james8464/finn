@@ -3,6 +3,7 @@ import SwiftUI
 /// one short iPhone-authored coaching line, with an optional Watch-owned rhythm
 struct WatchSetView: View {
     let link: WatchLink
+    @Environment(\.locale) private var locale
     private let accent = Color(.sRGB, red: 1, green: 45.0 / 255, blue: 146.0 / 255, opacity: 1)
 
     var body: some View {
@@ -46,18 +47,18 @@ struct WatchSetView: View {
                 }
             }
         }
-        .tint(accent)
-        .environment(\.locale, Locale(identifier: link.state?.languageCode ?? "en-GB"))
+        .tint(.white)
+        .environment(\.locale, link.state.map { Locale(identifier: $0.languageCode) } ?? locale)
     }
 
     @ViewBuilder private func content(for state: WatchState) -> some View {
-        if state.demoInput && !ProcessInfo.processInfo.arguments.contains("-finn-presentation-capture") {
+        if state.demoInput {
             Text("DEMO INPUT")
                 .font(.caption2.bold())
-                .foregroundStyle(.black)
+                .foregroundStyle(.white)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background(accent, in: Capsule())
+                .overlay(Capsule().strokeBorder(accent, lineWidth: 1))
         }
         Text(state.exercise.isEmpty ? "Finn" : state.exercise)
             .font(.headline)
@@ -68,14 +69,12 @@ struct WatchSetView: View {
              .framing:
             Image(systemName: "iphone.gen3")
                 .font(.title2)
-                .foregroundStyle(accent)
                 .accessibilityHidden(true)
             Text("Get ready on your iPhone.")
                 .multilineTextAlignment(.center)
         case .countdown:
             Text("Starting soon")
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(accent)
             Text("Your iPhone is counting down.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -106,13 +105,11 @@ struct WatchSetView: View {
             if link.isLiveCapture, link.rhythmEnabled, state.hapticsEnabled {
                 Label("Rhythm: \(link.rhythmInterval) seconds per rep", systemImage: "metronome")
                     .font(.footnote)
-                    .foregroundStyle(accent)
             }
         case .analyzing,
              .result:
             Text("Set complete")
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(accent)
             Text("See your iPhone for the details.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)

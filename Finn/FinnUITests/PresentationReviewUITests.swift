@@ -162,7 +162,23 @@ final class PresentationReviewUITests: XCTestCase {
         }
     }
 
-    /// exports real app renders with fixture provenance kept in the presentation notes
+    @MainActor func testPresentationKeepsExampleLabelInBothLanguages() {
+        for (language, example) in [("en", "Example"), ("fr", "Exemple")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-finn-ui-demo", "-finn-presentation-capture", "-AppleLanguages", "(\(language))"]
+            app.launch()
+            let label = app.staticTexts["debug.demoInput"].firstMatch
+            XCTAssertTrue(label.waitForExistence(timeout: 12))
+            XCTAssertEqual(label.label, example)
+            let screenshot = XCTAttachment(screenshot: app.screenshot())
+            screenshot.name = "Example label (\(language))"
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+            app.terminate()
+        }
+    }
+
+    /// Exports app renders with the example label visible.
     @MainActor func testKeynoteCaptures() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["FINN_CAPTURE_DIR"] == nil)
         let app = XCUIApplication()
