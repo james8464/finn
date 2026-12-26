@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// the pink exercise chips of the Progress tab, one per exercise
+/// the exercise chips of the Progress tab, one per exercise
 struct ExercisePicker: View {
     @Binding var selection: ExerciseKind
 
@@ -30,7 +30,10 @@ struct ExercisePicker: View {
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(selected ? DashboardStyle.accent : Color.white.opacity(0.12), in: Capsule())
+                .background(selected ? DashboardStyle.accent.opacity(0.55) : Color.white.opacity(0.12), in: Capsule())
+                .overlay {
+                    if selected { Capsule().strokeBorder(DashboardStyle.accent, lineWidth: 1.5) }
+                }
                 .foregroundStyle(.white)
         }
         .buttonStyle(.plain)

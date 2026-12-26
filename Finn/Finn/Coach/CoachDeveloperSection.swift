@@ -13,28 +13,33 @@
             VStack(alignment: .leading, spacing: 10) {
                 Text("Developer").font(.headline).foregroundStyle(Color.primary)
                     .accessibilityAddTraits(.isHeader)
-                Text(
-                    "Debug build only. The App Store build has none of this: it uses Foundation Models and nothing else."
+                WrappingText(
+                    text: String(localized: "Debug build only. The App Store build has none of this: it uses Foundation Models and nothing else."),
+                    colour: .secondaryLabel
                 )
-                .foregroundStyle(HomeStyle.supportingText)
-                Toggle("Coach demo through Claude Sonnet", isOn: Binding(
+                Toggle(isOn: Binding(
                     get: { usesClaude },
                     set: { isOn in
                         usesClaude = isOn
                         CoachDemoPreferences(defaults: .standard).usesClaude = isOn
                     }
-                ))
+                )) {
+                    WrappingText(text: String(localized: "Coach demo through Claude Sonnet"))
+                }
+                .accessibilityLabel("Coach demo through Claude Sonnet")
+                .fixedSize(horizontal: false, vertical: true)
                 .font(.body)
                 .foregroundStyle(Color.primary)
                 .tint(Color(uiColor: .systemGreen))
                 .frame(minHeight: 44)
                 .disabled(!hasKey)
                 .accessibilityIdentifier("options.coachDemo")
-                Text(hasKey
-                    ? "A demo key is stored in this iPhone's Keychain. Off, the coach uses Foundation Models."
-                    :
-                    "No demo key stored: the coach uses Foundation Models. Paste a key below to enable the demo.")
-                    .foregroundStyle(HomeStyle.supportingText)
+                WrappingText(
+                    text: hasKey
+                        ? String(localized: "A demo key is stored in this iPhone's Keychain. Off, the coach uses Foundation Models.")
+                        : String(localized: "No demo key stored: the coach uses Foundation Models. Paste a key below to enable the demo."),
+                    colour: .secondaryLabel
+                )
                 HStack(spacing: 10) {
                     SecureField("Paste the demo API key", text: $pastedKey)
                         .textContentType(.password)
@@ -56,6 +61,8 @@
                         }
                         pastedKey = ""
                     }
+                    .fixedSize()
+                    .frame(minHeight: 44)
                     .disabled(pastedKey.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("options.coachDemoSave")
                 }

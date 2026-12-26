@@ -31,7 +31,7 @@ Choose one of six exercises:
 | **Side-view** | Squat, push-up, static lunge, stiff-leg deadlift |
 | **Shoulder-movement** | Pull-ups, bar muscle-ups |
 
-You can start and stop a set yourself or let Finn do it hands-free. The camera preview shows which joints Finn can see. You can hear rep counts and observations through your usual audio output. If several reps register at once, the iPhone and Watch give the technique cue first.
+On the setup screen, use the plus button in the toolbar to create a workout. Start a set has its own row at the bottom. You can start and stop a set yourself or let Finn do it hands-free. The camera preview shows which joints Finn can see. You can hear rep counts and observations through your usual audio output. If several reps register at once, the iPhone and Watch give the technique cue first.
 
 Tap **Stop set** to see the result. From there you can repeat the set, continue a guided workout or tap **Done** to finish.
 
@@ -72,15 +72,15 @@ Turning off Health personalisation clears the current Health snapshot and any he
 
 The Home, Progress, Coach and Workout tabs keep their navigation state. Home shows recent sessions, measured progress and awards. Progress combines posture guidance with saved strength history and a separately labelled projection. Posture shows looping illustrated exercise movements, short cues and comparisons with eligible saved measurements. You can pause and resume the illustration with a tap target of at least 44 × 44 points. Reduce Motion keeps it still. The illustrations are guidance, not validated video of a person. The empty Coach field grows to fit its prompt. The Apple Fitness and Health switches in Options allow their labels to wrap. The app is dark-only, whatever the system appearance. System text and adaptive layouts support larger text. See the [design research](docs/architecture/specs/2026-10-15-native-ui-design.md) and [HIG review](docs/design/hig-ui-coverage.md).
 
-First launch asks for a goal, experience level, favourite exercises, and spoken feedback preference; these choices stay on the iPhone. Awards mark measured milestones, including a set with no pattern flagged by Finn's current checks; they do not certify perfect form.
+Onboarding shows a labeled six-squat example on iPhone and Apple Watch. First launch asks about your goal, experience, past training, preferred intensity, weekly availability and choice of coach. Coach keeps the most recent question and answer together for accessibility. In Options you can replay the welcome, open iPhone Settings to change the app language and preview optional sounds without waiting for audio startup. Your choices stay on the iPhone. Awards mark measured milestones, including a set with no pattern flagged by Finn's current checks; they do not certify perfect form.
 
 Coach is a chat with Finn on the on-device Apple Intelligence model, streamed word by word in the person's language. It knows the onboarding answers and sees saved sets only when a question is about training; it must quote their labels and numbers exactly, never invent results, and give no medical advice. The thread is kept between launches and cleared by Delete all data. If the saved workout context changes while a reply is streaming, Coach clears the draft and answers from the updated records. Direct questions about the latest set use the saved record without model inference. Coach invites a greeting only on the first turn. For short acknowledgements such as “OK”, Finn checks the complete reply for numbers and set or rep claims before displaying it. If two attempts fail that check, Finn uses its local fallback. When the model is unavailable, Finn says why and lists the saved records; when it declines, Finn answers with fixed text. Private Cloud Compute is not used (the app lacks the entitlement). A Claude demo engine exists in Debug builds only.
 
-Onboarding ends with the Finn Coach+ offer (weekly or annual subscription, StoreKit, local test catalog in `Finn/TestConfig.storekit`). Without Finn Coach+, one free workout is allowed every 14 days ([`WorkoutAccess.swift`](Finn/Finn/Workout/WorkoutAccess.swift)); demo input and tests are not limited. If StoreKit returns no eligible plans, the paywall offers Finn Free and a retry. App Store purchase behavior still needs production verification.
+Onboarding ends with the Finn Coach+ offer (weekly or annual subscription, StoreKit, local test catalog in `Finn/TestConfig.storekit`). Access and Restore Purchases check the same three Coach+ product IDs. Without Finn Coach+, one free workout is allowed every 14 days ([`WorkoutAccess.swift`](Finn/Finn/Workout/WorkoutAccess.swift)); demo input and tests are not limited. If StoreKit returns no eligible plans, the paywall offers Finn Free and a retry. App Store purchase behavior still needs production verification.
 
 ### Apple Watch
 
-An embedded companion mirrors the exercise, stage and coaching, and shows rep progress for sets with a target. The iPhone starts and stops sets. The Watch offers optional rhythm taps. Physical Watch delivery still needs verification.
+Before the phone connects, the Watch uses its own language. An embedded companion mirrors the exercise, stage and coaching, and shows rep progress for sets with a target. The iPhone starts and stops sets. The Watch offers optional rhythm taps. Physical Watch delivery still needs verification.
 
 ### Apple Health
 
@@ -99,7 +99,7 @@ The embedded extension shows the last measured set and can open the camera on it
 | Item | Detail |
 |------|--------|
 | Bundle ID | `ai.mwm.build.challenge.team.08` |
-| Apple Developer team in the project | `2FN6Y5NHS5` |
+| Apple Developer team in the project | `ZUQ3ZP29N4` |
 | Analytics SDK | None in the checked-in project |
 | StoreKit catalog and paywall | Finn Coach+ offer, free-workout limit and local test catalog implemented; production verification pending |
 | Privacy draft | [docs/release/app-privacy-answers.md](docs/release/app-privacy-answers.md) — review against the final signed archive before publication |
@@ -124,7 +124,7 @@ The app checks visibility, viewpoint, and which person it follows before giving 
 
 > **Important**
 >
-> - **Do not** present synthetic or recorded input as a live camera result.
+> - **Do not** present synthetic or recorded input as a live camera result. Presentation captures keep an example label on screen.
 > - **Do not** claim that Finn diagnoses injury risk, proves safe form, or replaces a trainer.
 
 ---
@@ -160,7 +160,7 @@ open Finn/Finn.xcodeproj
 # 3. Build and run (⌘R)
 ```
 
-The checked-in project signs with team `2FN6Y5NHS5`; device builds require that team's provisioning for the app, Watch, widget, HealthKit, and App Group capabilities. A separate development-signed build under James's team has been installed and launched on an iPhone 16 Pro Max.
+The checked-in project signs with team `ZUQ3ZP29N4`; device builds require that team's provisioning for the app, Watch, widget, HealthKit, and App Group capabilities. A separate development-signed build under James's team has been installed and launched on an iPhone 16 Pro Max.
 
 | Resource | Link |
 |----------|------|
@@ -171,3 +171,7 @@ The checked-in project signs with team `2FN6Y5NHS5`; device builds require that 
 ---
 
 Built for the October 2026 Build Challenge by James, Klaus, Theophile, and Guilhem.
+
+### Hosted release checks
+
+The GitHub workflow reuses one Xcode 27 runner. It checks the local StoreKit catalog in its own process before the app tests, then runs Release navigation and three UI groups. Each UI group starts with a reset hosted simulator. The backend sweep, video replay and validation scorer run on the same runner. Failures keep their result bundles for three days. The simulator reset script is for disposable GitHub-hosted devices only.

@@ -102,11 +102,11 @@ struct ContentView: View {
     #if DEBUG
     @ScaledMetric(relativeTo: .body) private var demoLabelSize = 12.0
     private var isDemo: Bool { ProcessInfo.processInfo.arguments.contains("-finn-ui-demo") }
-    // presentation exports hide debug chrome; input and storage remain synthetic and isolated
+    // Exported examples keep their provenance visible even outside the presentation.
     private var isPresentationCapture: Bool {
         ProcessInfo.processInfo.arguments.contains("-finn-presentation-capture")
     }
-    private var showsDemoIndicator: Bool { isDemo && !isPresentationCapture }
+    private var demoLabel: LocalizedStringKey { isPresentationCapture ? "Example" : "DEMO INPUT" }
     private var isVideoFileInput: Bool { ProcessInfo.processInfo.arguments.contains("-finn-video-file") }
     private var isValidationMode: Bool { ProcessInfo.processInfo.arguments.contains("-finn-validation") }
     private var isCaptureStage: Bool {
@@ -439,7 +439,7 @@ struct ContentView: View {
                 NavigationStack {
                     VStack(spacing: 0) {
                         #if DEBUG
-                        if showsDemoIndicator && !isCaptureStage && !isErrorStage { demoIndicator }
+                        if isDemo && !isCaptureStage && !isErrorStage { demoIndicator }
                         #endif
                         sessionContent
                     }
@@ -508,7 +508,7 @@ struct ContentView: View {
 
     #if DEBUG
     private var demoIndicator: some View {
-        Text("DEMO INPUT")
+        Text(demoLabel)
             .font(.system(size: demoLabelSize, weight: .bold))
             .foregroundStyle(.yellow)
             .padding(.horizontal, 8)
@@ -541,7 +541,7 @@ struct ContentView: View {
                             .accessibilityHidden(model.stage != .ready)
                             #if DEBUG
                             .safeAreaInset(edge: .top, spacing: 0) {
-                                if showsDemoIndicator { demoIndicator }
+                                if isDemo { demoIndicator }
                             }
                             #endif
                             .navigationDestination(item: Binding(
@@ -739,7 +739,7 @@ struct ContentView: View {
         destinationContent(destination)
             #if DEBUG
             .safeAreaInset(edge: .top, spacing: 0) {
-                if showsDemoIndicator { demoIndicator }
+                if isDemo { demoIndicator }
             }
             #endif
     }
@@ -854,23 +854,17 @@ struct ContentView: View {
 
     private var workoutSetup: some View {
         workoutSetupScroll
-            .overlay(alignment: .bottomTrailing) {
-                Button {
-                    workoutPlanNeedsGeneration = true
-                    workoutPlanDraft = PersonalisedWorkoutRules.make(context: workoutPlanningContext)
-                } label: {
-                    Label("New workout", systemImage: "plus")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 48)
-                        .foregroundStyle(.primary)
-                        .background(AppPageStyle.surface, in: Capsule())
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        workoutPlanNeedsGeneration = true
+                        workoutPlanDraft = PersonalisedWorkoutRules.make(context: workoutPlanningContext)
+                    } label: {
+                        Label("New workout", systemImage: "plus")
+                    }
+                    .accessibilityIdentifier("workout.new")
+                    .accessibilityHint("Composes a workout from your saved sets")
                 }
-                .buttonStyle(.plain)
-                .padding(.trailing, 20)
-                .padding(.bottom, 16)
-                .accessibilityIdentifier("workout.new")
-                .accessibilityHint("Composes a workout from your saved sets")
             }
             .sheet(item: $workoutPlanDraft, onDismiss: {
                 guard let plan = pendingWorkoutStart else { return }
@@ -967,7 +961,7 @@ struct ContentView: View {
                         Task { await model.startPreview() }
                     }
                 } label: {
-                    PrimaryActionLabel(title: "Start a set")
+                    PrimaryActionLabel(title: "Start a set", tone: .dark)
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("home.start")
@@ -1291,7 +1285,11 @@ struct ContentView: View {
                     get: { model.soundFeedback },
                     set: { style in
                         model.soundFeedback = style
-                        if style != .off { workoutFeedback.play(.setStarted, haptics: .off, sound: style) }
+                        if style == .off {
+                            workoutFeedback.cancelPendingSound()
+                        } else {
+                            workoutFeedback.play(.setStarted, haptics: .off, sound: style)
+                        }
                     }
                 )) {
                     ForEach(SoundFeedbackStyle.allCases) { Text($0.title).tag($0) }
@@ -1372,7 +1370,8 @@ struct ContentView: View {
             } header: {
                 Text("Apple Fitness")
             } footer: {
-                Text("Saves finished sessions with duration and reps, without calorie or heart-rate estimates.")
+                WrappingText(text: String(localized: "Saves finished sessions with duration and reps, without calorie or heart-rate estimates."),
+                             style: .footnote, colour: .secondaryLabel)
             }
 
             Section {
@@ -1405,29 +1404,44 @@ struct ContentView: View {
                              style: .footnote, weight: .semibold, colour: .secondaryLabel)
                     .accessibilityAddTraits(.isHeader)
             } footer: {
-                Text("Tailors rest and recovery advice. Data stays on this iPhone.")
+                WrappingText(text: String(localized: "Tailors rest and recovery advice. Data stays on this iPhone."),
+                             style: .footnote, colour: .secondaryLabel)
             }
 
             Section {
-                LabeledContent("Language") {
-                    Text(Locale(identifier: SpokenLanguage.appLanguage)
-                        .localizedString(forIdentifier: SpokenLanguage.appLanguage) ?? SpokenLanguage.appLanguage)
+                LabeledContent {
+                    let language = SpokenLanguage.appLanguage
+                    WrappingText(text: Locale(identifier: language).localizedString(forIdentifier: language) ?? language,
+                                 colour: .secondaryLabel, alignment: .right)
+                } label: {
+                    WrappingText(text: String(localized: "Language"))
                 }
-                Button("Choose app language") {
+                .fixedSize(horizontal: false, vertical: true)
+                Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                } label: {
+                    WrappingText(text: String(localized: "Choose app language"), colour: UIColor(AppPageStyle.tint))
                 }
+                .accessibilityLabel("Choose app language")
                 .accessibilityIdentifier("options.language")
             } footer: {
-                Text("Choose English (UK), English (US), French or Spanish in iPhone Settings. Finn uses your region for dates and numbers.")
+                WrappingText(text: String(localized: "Change the language in iPhone Settings."),
+                             style: .footnote, colour: .secondaryLabel)
             }
 
             Section {
-                Button("Replay the welcome", action: replayOnboarding)
-                    .accessibilityIdentifier("options.replayOnboarding")
+                Button(action: replayOnboarding) {
+                    WrappingText(text: String(localized: "Replay the welcome"), colour: UIColor(AppPageStyle.tint))
+                }
+                .accessibilityLabel("Replay the welcome")
+                .accessibilityIdentifier("options.replayOnboarding")
             } header: {
-                Text("Welcome")
+                WrappingText(text: String(localized: "Welcome"),
+                             style: .footnote, weight: .semibold, colour: .secondaryLabel)
+                    .accessibilityAddTraits(.isHeader)
             } footer: {
-                Text("The first-launch screens: your goal, your exercises, your level, the voice, and where to put your iPhone. Your choices set exercise order and help Coach select relevant saved sets.")
+                WrappingText(text: String(localized: "Review your training preferences."),
+                             style: .footnote, colour: .secondaryLabel)
             }
             #if DEBUG
             Section { CoachDeveloperSection() }
@@ -1470,8 +1484,8 @@ struct ContentView: View {
                 .accessibilityHidden(true)
             VStack(spacing: 16) {
                 #if DEBUG
-                if showsDemoIndicator || (isVideoFileInput && !isPresentationCapture) {
-                    Text(isDemo ? "DEMO INPUT" : "VIDEO FILE INPUT")
+                if isDemo || isVideoFileInput {
+                    Text(isDemo ? demoLabel : "VIDEO FILE INPUT")
                         .font(.caption.bold())
                         .foregroundStyle(.black)
                         .padding(6)

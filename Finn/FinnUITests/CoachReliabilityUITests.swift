@@ -180,6 +180,7 @@ final class CoachReliabilityUITests: XCTestCase {
                 add(screenshot)
             }
             XCTAssertEqual(outcome, .completed, "\(language): \(app.debugDescription)")
+            XCTAssertTrue(app.staticTexts["Set 1?"].waitForExistence(timeout: 5), language)
             attachScreenshot(of: app, named: "Coach reply (\(language))")
             field.tap()
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), language)

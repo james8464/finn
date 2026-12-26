@@ -210,7 +210,7 @@ struct PrimaryActionLabel: View {
     var body: some View {
         let shape = typeSize.isAccessibilitySize
             ? AnyShape(RoundedRectangle(cornerRadius: 24, style: .continuous)) : AnyShape(Capsule())
-        let ink = tone == .filled ? Color.black : DashboardStyle.accent
+        let ink = tone == .filled ? Color.white : DashboardStyle.accent
         HStack(spacing: 12) {
             WrappingText(text: String(localized: title), style: .headline, colour: UIColor(ink))
                 .frame(maxWidth: .infinity, alignment: .leading)

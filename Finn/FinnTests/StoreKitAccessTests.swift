@@ -1,0 +1,134 @@
+#if targetEnvironment(simulator)
+import Foundation
+import StoreKit
+import StoreKitTest
+import Testing
+import UIKit
+import XCTest
+@testable import Finn
+
+/// Xcode's local storefront only. The simulator can read the source catalog on the Mac.
+@MainActor
+private func localStore() throws -> SKTestSession {
+    let file = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("TestConfig.storekit")
+    let session = try SKTestSession(contentsOf: file)
+    session.resetToDefaultState()
+    session.disableDialogs = true
+    session.clearTransactions()
+    return session
+}
+
+/// On a new simulator the test store accepts purchases before the host app sees its
+/// catalog. CI runs this check in its own process before exercising the app's StoreKit APIs.
+final class StoreKitCatalogTests: XCTestCase {
+    @MainActor
+    func testCatalogProvidesIntroductoryOffer() async throws {
+        let session = try localStore()
+        defer {
+            session.clearTransactions()
+            session.resetToDefaultState()
+        }
+        let trial = try await session.buyProduct(identifier: CoachPlan.trial.productID)
+        XCTAssertEqual(trial.environment, .xcode)
+        XCTAssertEqual(trial.productID, CoachPlan.trial.productID)
+        XCTAssertEqual(trial.offer?.type, .introductory)
+        XCTAssertEqual(trial.price, 0)
+    }
+}
+
+@MainActor
+struct StoreKitAccessTests {
+    @Test func localSubscriptionLifecycle() async throws {
+        let session = try localStore()
+        defer {
+            session.clearTransactions()
+            session.resetToDefaultState()
+        }
+
+        let suite = "FinnStoreKit-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = FinnPreferences(defaults: defaults)
+        preferences.lastFreeWorkout = .now
+        func access() -> WorkoutAccess {
+            WorkoutAccess(preferences: preferences, limitsFreeWorkouts: true)
+        }
+
+        // StoreKitTest changes the storefront before currentEntitlements reflects the update.
+        func waitForEntitlement(_ id: String, active: Bool) async throws {
+            for _ in 0 ..< 50 {
+                var present = false
+                for await _ in Transaction.currentEntitlements(for: id) {
+                    present = true
+                }
+                if present == active { return }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            Issue.record("StoreKit did not update \(id) to active=\(active)")
+        }
+
+        // A test session can accept simulated purchases before the app sees its catalog.
+        // Confirm the app and test process are using the same storefront first.
+        let ids = CoachPlan.allCases.map(\.productID)
+        var storefront = [Product]()
+        for _ in 0 ..< 30 {
+            storefront = try await Product.products(for: ids)
+            if Set(storefront.map(\.id)) == Set(ids) { break }
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        try #require(Set(storefront.map(\.id)) == Set(ids))
+        let weekly = try #require(storefront.first { $0.id == CoachPlan.weekly.productID })
+
+        let gate = access()
+        #expect(await !gate.allowsNewWorkout(at: .now))
+        for plan in [CoachPlan.trial, .weekly, .annual] {
+            let transaction = try await session.buyProduct(identifier: plan.productID)
+            try #require(transaction.environment == .xcode)
+            if plan == .trial {
+                #expect(transaction.offer?.type == .introductory)
+            }
+            try await waitForEntitlement(plan.productID, active: true)
+            await gate.refresh()
+            #expect(gate.isSubscribed)
+            let restored = access()
+            await restored.refresh()
+            #expect(restored.isSubscribed)
+            try session.disableAutoRenewForTransaction(identifier: UInt(transaction.id))
+            await gate.refresh()
+            #expect(gate.isSubscribed)
+            try session.expireSubscription(productIdentifier: plan.productID)
+            try await waitForEntitlement(plan.productID, active: false)
+            #expect(await !gate.allowsNewWorkout(at: .now))
+            #expect(!gate.isSubscribed)
+        }
+
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
+        do {
+            if case .userCancelled = try await weekly.purchase(confirmIn: scene) {
+                #expect(await !gate.allowsNewWorkout(at: .now))
+            } else {
+                Issue.record("The cancelled purchase returned a different result")
+            }
+        } catch StoreKitError.userCancelled {
+            #expect(await !gate.allowsNewWorkout(at: .now))
+        }
+        try await session.setSimulatedError(.generic(.notAvailableInStorefront), forAPI: .purchase)
+        do {
+            _ = try await weekly.purchase(confirmIn: scene)
+            Issue.record("The unavailable product did not report a purchase error")
+        } catch StoreKitError.notAvailableInStorefront {
+            #expect(await !gate.allowsNewWorkout(at: .now))
+        }
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+
+        // A catalog entry outside the three plans offered by Finn must not unlock Coach+.
+        let other = try await session.buyProduct(identifier: "ai.mwm.build.challenge.team.08.monthly.07.ft.06.99")
+        try await waitForEntitlement(other.productID, active: true)
+        await gate.refresh()
+        #expect(!gate.isSubscribed)
+    }
+}
+#endif

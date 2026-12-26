@@ -37,7 +37,7 @@ struct PersonalizationOfferView: View {
                         .frame(maxWidth: .infinity, minHeight: 32)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(AppPageStyle.action)
+                .tint(.white)
                 .controlSize(.large)
                 .accessibilityLabel("Continue")
                 .accessibilityIdentifier("offer.personalize")

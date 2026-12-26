@@ -24,6 +24,34 @@ if [ ! -f "$manifest" ]; then
 fi
 
 app="$1/Products/Applications/Finn.app"
+python3 - "$app" <<'PYTHON'
+from pathlib import Path
+import plistlib
+import sys
+
+app = Path(sys.argv[1])
+for bundle, defaults, clock in [
+    (app, {"CA92.1", "1C8F.1"}, True),
+    (app / "Watch/FinnWatch.app", {"CA92.1"}, True),
+    (app / "PlugIns/FinnWidgets.appex", {"1C8F.1"}, False),
+]:
+    with (bundle / "PrivacyInfo.xcprivacy").open("rb") as file:
+        manifest = plistlib.load(file)
+    reasons = {item["NSPrivacyAccessedAPIType"]: set(item["NSPrivacyAccessedAPITypeReasons"])
+               for item in manifest["NSPrivacyAccessedAPITypes"]}
+    if not defaults <= reasons.get("NSPrivacyAccessedAPICategoryUserDefaults", set()):
+        raise SystemExit(f"{bundle.name} lacks required defaults reasons")
+    if clock and "35F9.1" not in reasons.get("NSPrivacyAccessedAPICategorySystemBootTime", set()):
+        raise SystemExit(f"{bundle.name} lacks elapsed time reason")
+    if manifest["NSPrivacyTracking"] or manifest["NSPrivacyCollectedDataTypes"]:
+        raise SystemExit(f"Review privacy disclosures for {bundle.name}")
+with (app / "Info.plist").open("rb") as file:
+    info = plistlib.load(file)
+for key in ("NSCameraUsageDescription", "NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription"):
+    if not info.get(key, "").strip():
+        raise SystemExit(f"Missing {key}")
+PYTHON
+
 # save workouts to Apple Fitness: HealthKit crashes the app on a permission request without the
 # purpose string, and refuses every call without the entitlement
 if ! rg -q -a 'NSHealthUpdateUsageDescription' "$app/Info.plist"; then
@@ -46,7 +74,7 @@ else
 fi
 
 contents=$(strings -a "$binary")
-if matches=$(printf '%s\n' "$contents" | rg 'DemoPoseSource|DemoRecapGenerator|DemoExerciseClassifier|SyntheticExerciseMotion|DEMO INPUT|-finn-ui-demo|-finn-validation|validation\.stopToResult|VideoFilePoseSource|VIDEO FILE INPUT|-finn-video-file|-finn-video-poses|-finn-ui-hands-free|-finn-ui-reduce-motion|-finn-ui-light|-finn-ui-dark'); then
+if matches=$(printf '%s\n' "$contents" | rg 'ClaudeDemoEngine|api.anthropic.com|DemoPoseSource|DemoRecapGenerator|DemoExerciseClassifier|SyntheticExerciseMotion|DEMO INPUT|-finn-ui-demo|-finn-validation|validation\.stopToResult|VideoFilePoseSource|VIDEO FILE INPUT|-finn-video-file|-finn-video-poses|-finn-ui-hands-free|-finn-ui-reduce-motion|-finn-ui-light|-finn-ui-dark'); then
     echo "Release archive contains test-only demo or validation code:" >&2
     echo "$matches" >&2
     exit 1

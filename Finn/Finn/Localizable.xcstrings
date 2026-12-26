@@ -6379,6 +6379,22 @@
         }
       }
     },
+    "Change the language in iPhone Settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the language in iPhone Settings."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change la langue dans Réglages sur ton iPhone."
+          }
+        }
+      }
+    },
     "Choose English (UK), English (US), French or Spanish in iPhone Settings. Finn uses your region for dates and numbers.": {
       "localizations": {
         "en-GB": {
@@ -8687,6 +8703,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tout le monde commence un jour. Je te guide à chaque mouvement."
+          }
+        }
+      }
+    },
+    "Example": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exemple"
+          }
+        }
+      }
+    },
+    "Example of Finn counting six squats on iPhone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example of Finn counting six squats on iPhone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exemple de décompte de six squats par Finn sur iPhone."
+          }
+        }
+      }
+    },
+    "Example of six squats on Apple Watch.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example of six squats on Apple Watch."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exemple de six squats sur Apple Watch."
           }
         }
       }
@@ -24535,6 +24599,22 @@
         }
       }
     },
+    "Review your training preferences.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review your training preferences."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revois tes préférences d’entraînement."
+          }
+        }
+      }
+    },
     "The first-launch screens: your goal, your exercises, your level, the voice, and where to put your iPhone. Your choices set exercise order and help Coach select relevant saved sets.": {
       "localizations": {
         "en-GB": {
@@ -32700,6 +32780,12 @@
     },
     "You seem not ready to start training now. I can offer you one training for free.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a free workout with me. You can start one every 14 days."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -32709,7 +32795,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas encore le moment de t'entraîner ? Je peux t'offrir une séance gratuite."
+            "value": "Essaie une séance gratuite avec moi. Tu peux en faire une tous les 14 jours."
           }
         }
       }

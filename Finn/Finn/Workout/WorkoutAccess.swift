@@ -70,15 +70,20 @@ final class WorkoutAccess: WorkoutStartGate {
         }
     }
 
-    func refresh() async {
-        var active = false
+    /// Use the same verified entitlements when restoring and starting a workout.
+    static func hasCoachPlus() async -> Bool {
         for await entitlement in Transaction.currentEntitlements {
-            // the app sells one thing: any of its subscriptions is Finn Coach+
             if case .verified(let transaction) = entitlement,
-               transaction.productType == .autoRenewable, transaction.revocationDate == nil {
-                active = true
+               transaction.productType == .autoRenewable, transaction.revocationDate == nil,
+               CoachPlan.allCases.contains(where: { $0.productID == transaction.productID }) {
+                return true
             }
         }
+        return false
+    }
+
+    func refresh() async {
+        var active = await Self.hasCoachPlus()
         #if DEBUG
         active = active || demoSubscribed
         #endif
@@ -94,10 +99,10 @@ final class WorkoutAccess: WorkoutStartGate {
     }
 
     func allowsNewWorkout(at date: Date) async -> Bool {
-        guard limitsFreeWorkouts, !isSubscribed, !rule.allowsFreeWorkout(at: date) else { return true }
-        // a renewal or a purchase elsewhere may not have reached the app yet
+        guard limitsFreeWorkouts else { return true }
+        // Expiration can occur while the app is open, before an update reaches the listener.
         await refresh()
-        return isSubscribed
+        return isSubscribed || rule.allowsFreeWorkout(at: date)
     }
 
     func workoutBegan(at date: Date) {

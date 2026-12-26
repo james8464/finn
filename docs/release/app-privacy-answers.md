@@ -1,13 +1,13 @@
 # Finn 1.0 App Privacy answers
 
-**Draft checked 15 October 2026 against `main` at d8f1503 (`ai.mwm.build.challenge.team.08`, team 2FN6Y5NHS5) and its reported Release archive. Coach merged later; inspect the final archive before publishing these answers.** Not yet entered in App Store Connect.
+**Draft for 1.0 build 1, team ZUQ3ZP29N4.** Check the exact signed archive before entering responses. The [release worksheet](store-1.0.md) lists outstanding checks.
 
-## What to click tonight
+## Proposed answers
 
 App Store Connect > Finn > App Privacy:
 
 1. **Privacy Policy URL:** https://james8464.github.io/finn/privacy.html
-2. **Data collection:** choose **No, we do not collect data from this app**, then **Publish**.
+2. **Data collection:** choose **No, we do not collect data from this app** after confirming the signed build and public policy.
 
 Export compliance, asked when you attach the build: the project declares `ITSAppUsesNonExemptEncryption = NO` for the app, watch and widget targets. Verify the exact signed archive and answer App Store Connect's export question from that build. Finn does not add its own encryption. The backend reliability update uses the on-device Coach model and does not request Private Cloud Compute.
 
@@ -21,9 +21,9 @@ Why the label stays Data Not Collected, feature by feature:
 | Spoken reps | No microphone, no recording | nothing to declare |
 | Apple Watch mirror | iPhone to paired watch over Apple's Watch Connectivity, nothing to a server | not collected |
 | Reword comparison | On-device Foundation Models only | not collected |
-| Coach (backend reliability update) | No; the on-device Foundation Models model selects saved sets, with a local fallback on failure or timeout | not collected; no Coach request goes to a server in this build |
+| Coach (backend reliability update) | No; on-device Foundation Models can generate replies and workout suggestions using training context. The conversation is stored locally | not collected; no Coach request goes to a server in this build |
 
-The privacy manifest (`Finn/Finn/PrivacyInfo.xcprivacy`) matches: no tracking, no tracking domains, no collected data types, and required-reason declarations for UserDefaults (CA92.1) and system boot time (35F9.1). The coach adds no required-reason API.
+The app declares private defaults (CA92.1), shared defaults for the widget (1C8F.1) and elapsed time (35F9.1). The Watch declares private defaults and elapsed time. The widget declares shared defaults. All three declare no tracking or collection. Check the built resources with `verify-archive.sh` and confirm the App Group matches the provisioning profiles. StoreKit handles payments. Finn stores the last free workout date locally and checks current entitlements.
 
 ### Coach: what the team must do before the server model can select sets
 

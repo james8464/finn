@@ -52,7 +52,12 @@ final class WorkoutFeedback {
         case setFinished
     }
 
-    private var player: AVAudioPlayer?
+    private let audio = FeedbackAudio()
+    private var pendingCue: Task<Void, Never>?
+
+    func cancelPendingSound() {
+        pendingCue?.cancel()
+    }
 
     func play(_ event: Event, haptics: HapticFeedbackStyle, sound: SoundFeedbackStyle) {
         if haptics != .off {
@@ -87,9 +92,24 @@ final class WorkoutFeedback {
         guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else {
             return
         }
+        cancelPendingSound()
+        pendingCue = Task { [audio] in await audio.play(url) }
+    }
+}
+
+/// Starting the audio device can block. Keep the player on its own serial queue
+/// so neither the UI nor the cooperative task pool waits for the audio service.
+private actor FeedbackAudio {
+    private let queue = DispatchSerialQueue(label: "Finn.WorkoutFeedback")
+    nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+    private var player: AVAudioPlayer?
+
+    func play(_ url: URL) {
+        guard !Task.isCancelled else { return }
         // ambient respects Silent Mode and mixes with music already playing.
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
         player = try? AVAudioPlayer(contentsOf: url)
+        guard !Task.isCancelled else { return }
         player?.volume = 0.7
         player?.play()
     }
