@@ -99,6 +99,16 @@ final class PresentationReviewUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-finn-ui-demo", "-finn-open", "options"]
         app.launch()
+        for identifier in ["options.handsFree", "options.speaksLive"] {
+            let toggle = app.switches[identifier].firstMatch
+            guard toggle.waitForExistence(timeout: 8), let initial = toggle.value as? String else {
+                return XCTFail("Missing preference: \(identifier)")
+            }
+            toggle.switches.firstMatch.tap()
+            XCTAssertEqual(toggle.value as? String, initial == "1" ? "0" : "1")
+            toggle.switches.firstMatch.tap()
+            XCTAssertEqual(toggle.value as? String, initial)
+        }
         for identifier in ["options.hapticFeedback", "options.soundFeedback", "options.language"] {
             let controls = app.buttons.matching(identifier: identifier)
             app.reveal(controls.firstMatch)
@@ -223,7 +233,7 @@ final class PresentationReviewUITests: XCTestCase {
         try capture("history")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.selectTab("Coach")
-        XCTAssertTrue(app.textFields["coach.field"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textViews["coach.field"].waitForExistence(timeout: 5))
         try capture("coach")
     }
 
