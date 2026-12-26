@@ -127,33 +127,6 @@ struct OnboardingNameField: View {
     }
 }
 
-/// a picture still to be supplied. Until its image set has a file, a dashed outline with the
-/// asset's name holds its place, so the layout is already the final one
-struct OnboardingImageSlot: View {
-    let name: String
-
-    var body: some View {
-        if UIImage(named: name) != nil {
-            Image(name)
-                .resizable()
-                .scaledToFit()
-        } else {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(HomeStyle.supportingText, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                .overlay {
-                    // a label for the team, not for the person: fixed size, hidden from VoiceOver
-                    Text(verbatim: name)
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(HomeStyle.supportingText)
-                        .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.5)
-                        .padding(8)
-                        .accessibilityHidden(true)
-                }
-        }
-    }
-}
-
 enum OnboardingMetrics {
     /// the side margins of every screen
     static let gutter: CGFloat = 20

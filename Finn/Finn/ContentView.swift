@@ -1285,7 +1285,11 @@ struct ContentView: View {
                     get: { model.soundFeedback },
                     set: { style in
                         model.soundFeedback = style
-                        if style != .off { workoutFeedback.play(.setStarted, haptics: .off, sound: style) }
+                        if style == .off {
+                            workoutFeedback.cancelPendingSound()
+                        } else {
+                            workoutFeedback.play(.setStarted, haptics: .off, sound: style)
+                        }
                     }
                 )) {
                     ForEach(SoundFeedbackStyle.allCases) { Text($0.title).tag($0) }
@@ -1366,7 +1370,8 @@ struct ContentView: View {
             } header: {
                 Text("Apple Fitness")
             } footer: {
-                Text("Saves finished sessions with duration and reps, without calorie or heart-rate estimates.")
+                WrappingText(text: String(localized: "Saves finished sessions with duration and reps, without calorie or heart-rate estimates."),
+                             style: .footnote, colour: .secondaryLabel)
             }
 
             Section {
@@ -1399,29 +1404,38 @@ struct ContentView: View {
                              style: .footnote, weight: .semibold, colour: .secondaryLabel)
                     .accessibilityAddTraits(.isHeader)
             } footer: {
-                Text("Tailors rest and recovery advice. Data stays on this iPhone.")
+                WrappingText(text: String(localized: "Tailors rest and recovery advice. Data stays on this iPhone."),
+                             style: .footnote, colour: .secondaryLabel)
             }
 
             Section {
-                LabeledContent("Language") {
-                    Text(Locale(identifier: SpokenLanguage.appLanguage)
-                        .localizedString(forIdentifier: SpokenLanguage.appLanguage) ?? SpokenLanguage.appLanguage)
+                LabeledContent {
+                    let language = SpokenLanguage.appLanguage
+                    WrappingText(text: Locale(identifier: language).localizedString(forIdentifier: language) ?? language,
+                                 colour: .secondaryLabel, alignment: .right)
+                } label: {
+                    WrappingText(text: String(localized: "Language"))
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 Button("Choose app language") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("options.language")
             } footer: {
-                Text("Choose English (UK), English (US), French or Spanish in iPhone Settings. Finn uses your region for dates and numbers.")
+                WrappingText(text: String(localized: "Change the language in iPhone Settings."),
+                             style: .footnote, colour: .secondaryLabel)
             }
 
             Section {
                 Button("Replay the welcome", action: replayOnboarding)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("options.replayOnboarding")
             } header: {
                 Text("Welcome")
             } footer: {
-                Text("The first-launch screens: your goal, your exercises, your level, the voice, and where to put your iPhone. Your choices set exercise order and help Coach select relevant saved sets.")
+                WrappingText(text: String(localized: "Review your training preferences."),
+                             style: .footnote, colour: .secondaryLabel)
             }
             #if DEBUG
             Section { CoachDeveloperSection() }

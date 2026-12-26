@@ -2,6 +2,26 @@ import XCTest
 
 final class ExerciseOptionsUITests: XCTestCase {
     @MainActor
+    func testSoundPreviewsKeepOptionsResponsive() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-finn-ui-demo", "-finn-open", "options"]
+        app.launch()
+        let picker = app.buttons["options.soundFeedback"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 12))
+        for style in ["Soft", "Bright", "Off"] {
+            picker.tap()
+            let choice = app.buttons[style].firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 5))
+            let start = Date()
+            choice.tap()
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            XCTAssertTrue(picker.label.contains(style) || picker.staticTexts[style].exists,
+                          "Missing selected sound \(style) in \(picker.debugDescription)")
+            XCTAssertLessThan(Date().timeIntervalSince(start), 12, "Audio blocked the Options screen")
+        }
+    }
+
+    @MainActor
     private func auditRecognitionOptions(_ app: XCUIApplication) throws {
         try app.performAccessibilityAudit(for: [
             .sufficientElementDescription, .dynamicType, .hitRegion, .textClipped, .trait,

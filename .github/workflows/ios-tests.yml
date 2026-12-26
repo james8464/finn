@@ -67,6 +67,17 @@ jobs:
           TEST_RUNNER_FINN_VIDEO_OCCLUDED_FILE: ${{ github.workspace }}/tools/replay/fixtures/squat-feet-hidden.mp4
           TEST_RUNNER_FINN_VIDEO_OCCLUDED_POSES: ${{ github.workspace }}/tools/replay/fixtures/squat-feet-hidden-poses.json
         run: |
+          # A clean simulator exposes the local storefront to the next app process.
+          if [[ "${{ matrix.suite }}" == analysis ]]; then
+            xcodebuild test -project Finn/Finn.xcodeproj -scheme Finn \
+              -only-testing:FinnTests/StoreKitCatalogTests \
+              -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              -resultBundlePath "$RUNNER_TEMP/Catalog.xcresult" \
+              -parallel-testing-enabled NO -test-timeouts-enabled YES \
+              -default-test-execution-time-allowance 600 -jobs 2 \
+              -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO
+          fi
           TEST_TARGETS=$(python3 tools/ci_test_groups.py "${{ matrix.suite }}")
           test_arguments=()
           while IFS= read -r target; do
@@ -104,8 +115,8 @@ jobs:
       - name: Summarize completed tests
         if: ${{ !cancelled() && matrix.suite != 'replay' }}
         run: |
-          # Print both summaries before the potentially large result bundles are uploaded.
-          for build in Finn Finn-Release; do
+          # Print all summaries before the potentially large result bundles are uploaded.
+          for build in Catalog Finn Finn-Release; do
             bundle="$RUNNER_TEMP/$build.xcresult"
             [[ -d "$bundle" ]] || continue
             summary="$RUNNER_TEMP/$build-summary.json"
@@ -143,6 +154,7 @@ jobs:
         with:
           name: finn-test-report-${{ matrix.suite }}
           path: |
+            ${{ runner.temp }}/Catalog.xcresult
             ${{ runner.temp }}/Finn.xcresult
             ${{ runner.temp }}/Finn-Release.xcresult
             ${{ runner.temp }}/*-summary.json

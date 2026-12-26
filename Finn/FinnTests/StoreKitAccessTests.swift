@@ -4,19 +4,44 @@ import StoreKit
 import StoreKitTest
 import Testing
 import UIKit
+import XCTest
 @testable import Finn
 
 /// Xcode's local storefront only. The simulator can read the source catalog on the Mac.
 @MainActor
+private func localStore() throws -> SKTestSession {
+    let file = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("TestConfig.storekit")
+    let session = try SKTestSession(contentsOf: file)
+    session.resetToDefaultState()
+    session.disableDialogs = true
+    session.clearTransactions()
+    return session
+}
+
+/// On a new simulator the test store accepts purchases before the host app sees its
+/// catalog. CI runs this check in its own process before exercising the app's StoreKit APIs.
+final class StoreKitCatalogTests: XCTestCase {
+    @MainActor
+    func testCatalogProvidesIntroductoryOffer() async throws {
+        let session = try localStore()
+        defer {
+            session.clearTransactions()
+            session.resetToDefaultState()
+        }
+        let trial = try await session.buyProduct(identifier: CoachPlan.trial.productID)
+        XCTAssertEqual(trial.environment, .xcode)
+        XCTAssertEqual(trial.productID, CoachPlan.trial.productID)
+        XCTAssertEqual(trial.offer?.type, .introductory)
+        XCTAssertEqual(trial.price, 0)
+    }
+}
+
+@MainActor
 struct StoreKitAccessTests {
     @Test func localSubscriptionLifecycle() async throws {
-        let file = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("TestConfig.storekit")
-        let session = try SKTestSession(contentsOf: file)
-        session.resetToDefaultState()
-        session.disableDialogs = true
-        session.clearTransactions()
+        let session = try localStore()
         defer {
             session.clearTransactions()
             session.resetToDefaultState()
@@ -44,6 +69,18 @@ struct StoreKitAccessTests {
             Issue.record("StoreKit did not update \(id) to active=\(active)")
         }
 
+        // A test session can accept simulated purchases before the app sees its catalog.
+        // Confirm the app and test process are using the same storefront first.
+        let ids = CoachPlan.allCases.map(\.productID)
+        var storefront = [Product]()
+        for _ in 0 ..< 30 {
+            storefront = try await Product.products(for: ids)
+            if Set(storefront.map(\.id)) == Set(ids) { break }
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        try #require(Set(storefront.map(\.id)) == Set(ids))
+        let weekly = try #require(storefront.first { $0.id == CoachPlan.weekly.productID })
+
         let gate = access()
         #expect(await !gate.allowsNewWorkout(at: .now))
         for plan in [CoachPlan.trial, .weekly, .annual] {
@@ -67,8 +104,6 @@ struct StoreKitAccessTests {
             #expect(!gate.isSubscribed)
         }
 
-        let storefront = try await Product.products(for: [CoachPlan.weekly.productID])
-        let weekly = try #require(storefront.first)
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
         do {

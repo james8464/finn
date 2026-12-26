@@ -94,6 +94,26 @@ final class DashboardUITests: XCTestCase {
 
     /// Replay onboarding, in the profile, starts again from the welcome screens, then Try Finn.
     @MainActor
+    func testOnboardingShowsLabeledExamplesInBothLanguages() {
+        continueAfterFailure = false
+        for (language, phone, watch) in [
+            ("en", "Example of Finn counting six squats on iPhone.", "Example of six squats on Apple Watch."),
+            ("fr", "Exemple de décompte de six squats par Finn sur iPhone.", "Exemple de six squats sur Apple Watch.")
+        ] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-finn-ui-demo", "-finn-ui-onboarding", "-AppleLanguages", "(\(language))"]
+            app.launch()
+            let welcome = app.buttons["onboarding.welcome.continue"]
+            XCTAssertTrue(welcome.waitForExistence(timeout: 8))
+            welcome.tap()
+            XCTAssertTrue(app.images[phone].waitForExistence(timeout: 5))
+            app.buttons["onboarding.continue"].tap()
+            XCTAssertTrue(app.images[watch].waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testReplayOnboardingStartsFromTheBeginning() {
         let app = XCUIApplication()
         app.launchArguments = ["-finn-ui-demo"]

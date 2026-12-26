@@ -1,7 +1,31 @@
 import SwiftUI
 
-/// demo 1: the athlete mid-set and, on the iPhone beside him, Finn coaching live. The phone
-/// screen is an asset still to come (`OnboardingDemoPhone`)
+/// Both illustrations show the same example, independent of the camera and saved history.
+private struct ExampleSet: View {
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("Example")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(HomeStyle.supportingText)
+            Text("6")
+                .font(.largeTitle.bold())
+                .monospacedDigit()
+            Text("Squat")
+                .font(.subheadline.weight(.semibold))
+            HStack(spacing: 4) {
+                ForEach(0 ..< 8, id: \.self) { index in
+                    Capsule()
+                        .fill(index < 6 ? DashboardStyle.accent : Color.white.opacity(0.25))
+                        .frame(width: 6, height: 4)
+                }
+            }
+            .padding(.top, 4)
+        }
+        .foregroundStyle(.white)
+        .fixedSize()
+    }
+}
+
 struct LiveCoachingDemo: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -15,28 +39,40 @@ struct LiveCoachingDemo: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             .overlay(alignment: .bottomTrailing) {
-                OnboardingImageSlot(name: "OnboardingDemoPhone")
-                    .frame(width: 116, height: 236)
+                ExampleSet()
+                    .padding(14)
+                    .background(.black.opacity(0.94), in: RoundedRectangle(cornerRadius: 22))
+                    .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.3)) }
                     .padding(16)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Illustration: a man training while Finn coaches him live on his iPhone.")
+            .accessibilityLabel("Example of Finn counting six squats on iPhone.")
             .accessibilityAddTraits(.isImage)
     }
 }
 
-/// demo 2: an Apple Watch whose screen shows the workout, for the taps on the wrist. The Watch is
-/// an asset still to come (`OnboardingDemoWatch`)
 struct WearablesDemo: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// the Watch keeps the size it had beside the AirPods, centred on its own
-    private static let watchWidth = 173.0
-
     var body: some View {
         VStack(spacing: 12) {
-            OnboardingImageSlot(name: "OnboardingDemoWatch")
-                .frame(width: Self.watchWidth, height: typeSize.isAccessibilitySize ? 200 : 236)
+            ExampleSet()
+                .padding(.vertical, 22)
+                .frame(minWidth: 154)
+                .background(.black, in: RoundedRectangle(cornerRadius: 42))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 42)
+                        .strokeBorder(LinearGradient(colors: [.gray, .white, .gray, .white.opacity(0.5)],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing),
+                                      lineWidth: 3)
+                }
+                .background(alignment: .trailing) {
+                    Capsule().fill(.gray).frame(width: 9, height: 30).offset(x: 5, y: -23)
+                }
+                .padding(.vertical, 38)
+                .background {
+                    RoundedRectangle(cornerRadius: 18)
+                        .fill(Color.white.opacity(0.16))
+                        .frame(width: 108)
+                }
             Text("Apple Watch")
                 .font(.subheadline)
                 .foregroundStyle(HomeStyle.supportingText)
@@ -45,7 +81,7 @@ struct WearablesDemo: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Illustration: an Apple Watch showing a workout in progress.")
+        .accessibilityLabel("Example of six squats on Apple Watch.")
         .accessibilityAddTraits(.isImage)
     }
 }
