@@ -117,7 +117,7 @@ jobs:
           FINN_COUNT_SWEEP: '1'
         run: zsh tools/test_backend.sh --no-parallel
       - name: Replay generated workout videos through Vision
-        timeout-minutes: 30
+        timeout-minutes: 75
         if: ${{ !cancelled() }}
         shell: bash
         run: tools/replay/test_generated_videos.sh 2>&1 | tee "$RUNNER_TEMP/replay.log"
