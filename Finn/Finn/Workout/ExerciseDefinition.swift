@@ -462,7 +462,7 @@ nonisolated extension ExerciseDefinition {
     /// hypothesis checked on real squats (15 October 2026), not a validated standard.
     static let squatTrunk = ExerciseDefinition(
         kind: .bodyweightSquat,
-        rubricVersion: "squat-trunk-v4",
+        rubricVersion: "squat-trunk-v5",
         expectedView: .any,
         evidence: EvidenceRequirement(joints: [.hip], anchor: .hip),
         signal: .shoulderDrop,

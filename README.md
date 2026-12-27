@@ -43,7 +43,7 @@ Tap **Stop set** to see the result. From there you can repeat the set, continue 
 
 ### Results
 
-Finn shows a count and at most one observation about range or posture. Sometimes it can count a rep even when it can't see enough to offer advice. For example, if your ankles fall outside the frame during a squat, Finn can follow your hips. For push-ups it can follow your shoulders. In either case you get a count without a range comparison or posture advice.
+Finn shows a count and at most one observation about range or posture. Sometimes it can count a rep even when it can't see enough to offer advice. For example, if your ankles fall outside the frame during a squat, Finn can follow your hips. Each squat still needs a usable reading in at least 65% of its frames. For push-ups it can follow your shoulders. In either case you get a count without a range comparison or posture advice.
 
 <details>
 <summary>How Finn handles gaps in tracking</summary>

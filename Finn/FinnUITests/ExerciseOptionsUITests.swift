@@ -111,9 +111,10 @@ final class ExerciseOptionsUITests: XCTestCase {
             start.tap()
             let stop = app.buttons["Stop set"]
             XCTAssertTrue(stop.waitForExistence(timeout: 8), exercise)
-            let live = app.descendants(matching: .any)["capture.liveReps"]
-            let six = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "6"), object: live)
-            XCTAssertEqual(XCTWaiter().wait(for: [six], timeout: 15), .completed, exercise)
+            // A loaded simulator can still be resolving an earlier snapshot as the count changes.
+            let six = app.descendants(matching: .any).matching(identifier: "capture.liveReps")
+                .matching(NSPredicate(format: "value == %@", "6")).firstMatch
+            XCTAssertTrue(six.waitForExistence(timeout: 30), "\(exercise) \(app.debugDescription)")
             stop.tap()
             XCTAssertTrue(app.staticTexts["6 measured reps"].waitForExistence(timeout: 5), exercise)
             app.terminate()

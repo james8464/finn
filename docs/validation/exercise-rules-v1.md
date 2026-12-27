@@ -2,7 +2,9 @@
 
 ## December counting revision
 
-The current versions are `squat-side-v9`, `push-up-side-v9`, `static-lunge-side-v8`, `stiff-leg-deadlift-side-v8`, `pull-up-v3`, `muscle-up-v3`, `squat-trunk-v4` and `push-up-shoulders-v4`. The duration, depth and evidence thresholds are unchanged from the preceding versions. The gate tries each side in coverage order and requires one side to pass throughout. A deeper peak resets the return measurement. A frame meeting both the return margin and completion threshold ends the rep immediately. The count-only fallback records the most visible trunk side for history and excludes range comparisons and posture feedback.
+The current versions are `squat-side-v9`, `push-up-side-v9`, `static-lunge-side-v8`, `stiff-leg-deadlift-side-v8`, `pull-up-v3`, `muscle-up-v3`, `squat-trunk-v5` and `push-up-shoulders-v4`. Duration and depth thresholds are unchanged. The gate tries each side in coverage order and requires one side to pass throughout. A deeper peak resets the return measurement. A frame meeting both the return margin and completion threshold ends the rep immediately. The count-only fallback records the most visible trunk side for history and excludes range comparisons and posture feedback.
+
+For `squat-trunk-v5`, at least 65% of the captured frames from the start through the end of each candidate rep must yield a usable hip height, including the existing shoulder substitution. The count uses the same coverage threshold as a partly visible rep. A series of short losses can otherwise join two movements, even when no single gap exceeds one second. Rejected candidates do not contribute to the live or final count. Clear reps on either side keep consecutive numbers. Older saved counts retain their original version.
 
 The regression cases use synthetic poses. The historical results below predate these versions. Real-person accuracy still needs independently counted recordings across exercises, views and devices.
 
