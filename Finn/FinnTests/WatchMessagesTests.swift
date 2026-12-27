@@ -17,6 +17,53 @@ nonisolated struct WatchMessagesTests {
         sentAt: 1_791_000_000.25
     )
 
+    @Test func activationRetriesAfterFailureOrMissingCallback() {
+        var activation = WatchActivation()
+        let first = activation.beginIfNeeded(needsActivation: true, now: 0)
+        let duplicate = activation.beginIfNeeded(needsActivation: true, now: 1)
+        #expect(first && !duplicate)
+
+        activation.completed()
+        let retry = activation.beginIfNeeded(needsActivation: true, now: 2)
+        let pending = activation.beginIfNeeded(needsActivation: true, now: 16)
+        let timeout = activation.beginIfNeeded(needsActivation: true, now: 17)
+        #expect(retry && !pending && timeout)
+
+        activation.completed()
+        let active = activation.beginIfNeeded(needsActivation: false, now: 42)
+        #expect(!active)
+    }
+
+    @Test func contextAndLiveMessagesTapOnceOnlyOnLiveDelivery() {
+        var taps = WatchTargetTaps()
+        let start = WatchState(stage: .capturing, reps: 6, target: 8, sentAt: 10, setID: "set")
+        let rep = WatchState(stage: .capturing, reps: 7, target: 8, sentAt: 11, setID: "set")
+        let target = WatchState(stage: .capturing, reps: 8, target: 8, sentAt: 12, setID: "set")
+
+        let live = taps.receive(rep, after: start, live: true, now: 11)
+        let saved = taps.receive(rep, after: rep, live: false, now: 11)
+        let duplicate = taps.receive(rep, after: rep, live: true, now: 11)
+        #expect(live == .rep && saved == .none && duplicate == .none)
+
+        let context = taps.receive(target, after: rep, live: false, now: 12)
+        let delayed = taps.receive(rep, after: target, live: true, now: 12)
+        let matching = taps.receive(target, after: target, live: true, now: 12)
+        let repeated = taps.receive(target, after: target, live: true, now: 12)
+        #expect(context == .none && delayed == .none && matching == .end && repeated == .none)
+    }
+
+    @Test func expiredAndSupersededContextsNeverTap() {
+        var taps = WatchTargetTaps()
+        let start = WatchState(stage: .capturing, reps: 0, target: 2, sentAt: 10, setID: "set")
+        let rep = WatchState(stage: .capturing, reps: 1, target: 2, sentAt: 11, setID: "set")
+        let context = taps.receive(rep, after: start, live: false, now: 11)
+        let stale = taps.receive(rep, after: rep, live: true, now: 26)
+        let next = WatchState(stage: .ready, sentAt: 27)
+        let superseded = taps.receive(next, after: rep, live: false, now: 27)
+        let matching = taps.receive(next, after: next, live: true, now: 27)
+        #expect(context == .none && stale == .none && superseded == .none && matching == .none)
+    }
+
     @Test func everyStateRoundTrips() {
         for stage in WatchStage.allCases {
             for haptic in WatchHaptic.allCases {

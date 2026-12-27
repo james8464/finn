@@ -12,26 +12,24 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     /// What the iPhone knows about the paired watch.
     private(set) var connection = WatchConnection.none
     @ObservationIgnored private var sync: WatchSync?
-    @ObservationIgnored private var isStarted = false
+    @ObservationIgnored private var activation = WatchActivation()
 
     private override init() {
         super.init()
     }
 
-    /// Whether this build carries the Finn watch app (embedded in the app's Watch folder). Until the
-    /// FinnWatch target is in the Xcode project, nothing talks to the watch and no setup line asks
-    /// the person to install an app that does not exist.
-    nonisolated static var isWatchAppBundled: Bool {
-        FileManager.default.fileExists(atPath: Bundle.main.bundleURL.appending(path: "Watch").path)
-    }
-
-    /// Activates WatchConnectivity once. Does nothing where it is unsupported or without a watch app.
+    /// App Store installs can deliver the companion separately from the iPhone bundle.
     func start() {
-        guard !isStarted, Self.isWatchAppBundled, WCSession.isSupported() else {
+        guard WCSession.isSupported() else {
             return
         }
-        isStarted = true
         let session = WCSession.default
+        guard activation.beginIfNeeded(
+            needsActivation: session.activationState == .notActivated,
+            now: ProcessInfo.processInfo.systemUptime
+        ) else {
+            return
+        }
         session.delegate = self
         session.activate()
     }
@@ -47,11 +45,11 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     }
 
     private func deliver(_ state: WatchState) {
-        guard isStarted else {
+        guard WCSession.isSupported() else {
             return
         }
         let session = WCSession.default
-        guard session.activationState == .activated, session.isPaired else {
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else {
             return
         }
         // keep the latest screen even while the watch is reachable: a live message can be lost
@@ -106,14 +104,21 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         error: (any Error)?
     ) {
         let connection = Self.readConnection(of: session)
-        Task { @MainActor [weak self] in self?.update(connection) }
+        Task { @MainActor [weak self] in
+            self?.activation.completed()
+            self?.update(connection)
+        }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
 
     nonisolated func sessionDidDeactivate(_ session: WCSession) {
         // the person switched to another watch: start a session with that one.
-        WCSession.default.activate()
+        Task { @MainActor [weak self] in
+            self?.activation.completed()
+            self?.update(.none)
+            self?.start()
+        }
     }
 
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {

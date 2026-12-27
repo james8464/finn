@@ -37,6 +37,10 @@ final class CoachReliabilityUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         dismissKeyboardIntroduction(in: app)
+        // The initial keyboard presentation can take focus away during simulator setup.
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) {
+            field.tap()
+        }
         field.typeText("My last set")
         XCTAssertTrue(app.buttons["coach.send"].isEnabled)
         app.buttons["coach.send"].tap()

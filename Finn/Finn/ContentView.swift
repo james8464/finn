@@ -243,7 +243,9 @@ struct ContentView: View {
     private var observedPresentation: some View {
         workoutPresentation
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active && connectsAccessories { accessories.refreshHeadphones() }
+            if phase == .active && connectsAccessories {
+                accessories.start(model: model, demoInput: usesSyntheticInput)
+            }
             if phase != .active { observationSpeaker.stop() }
             if phase == .background { Task { await model.backgrounded() } }
             if phase == .active && model.historyIssue == .unavailable {
@@ -1193,13 +1195,11 @@ struct ContentView: View {
                 } label: {
                     WrappingText(text: String(localized: "Optional audio"))
                 }
-                if WatchBridge.isWatchAppBundled {
-                    DisclosureGroup {
-                        Text("When Finn is open on your paired Apple Watch, this iPhone sends it the exercise name, the set’s progress, the rep count, live observations, and the result line. Video and pose points stay on this iPhone. The watch does not measure your movement.")
-                    } label: {
-                        WrappingText(text: String(localized: "Apple Watch"))
-                    }
-                    }
+                DisclosureGroup {
+                    Text("When Finn is open on your paired Apple Watch, this iPhone sends it the exercise name, the set’s progress, the rep count, live observations, and the result line. Video and pose points stay on this iPhone. The watch does not measure your movement.")
+                } label: {
+                    WrappingText(text: String(localized: "Apple Watch"))
+                }
                 if model.recognitionMethod != .unavailable {
                     DisclosureGroup {
                         Text("Unless you turn it off in Options, Finn reads pose points after a set to recognise the exercise from your joint angles. Pose points and video stay on this iPhone.")

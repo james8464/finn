@@ -33,8 +33,10 @@ else:
     assert not result["liveCues"] and not result["formFindings"], ("advice on retake", label, result)
     if label == "standing still":
         assert result["liveMaxReps"] == 0, ("false rep while stationary", result)
-    if live:
-        print(f"::warning::{label} showed {live} provisional reps before retake")
+    peak = result["liveMaxReps"]
+    if peak:
+        unit = "rep" if peak == 1 else "reps"
+        print(f"::warning::{label} showed {peak} provisional {unit} before retake")
 if label == "feet hidden":
     assert not result["formFindings"] and not result["liveCues"], ("unsupported advice", result)
 print("{}: {}, {} reps, {} frames; live {} reps, cues {}, hands-free start {}".format(
@@ -79,6 +81,10 @@ if result["status"] == "measured":
     assert result["liveMaxReps"] <= 6, result
 else:
     assert result["measuredReps"] == 0 and not result["liveCues"], result
+    assert not result["formFindings"], result
+    if peak := result["liveMaxReps"]:
+        unit = "rep" if peak == 1 else "reps"
+        print(f"::warning::mirrored showed {peak} provisional {unit} before retake")
 assert result["liveReps"] <= result["measuredReps"], ("live count above the result", result)
 print("mirrored diagnostic: {}, {} reps; live {} reps".format(
     result["status"], result["measuredReps"], result["liveReps"]))

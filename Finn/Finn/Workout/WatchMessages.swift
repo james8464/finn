@@ -31,9 +31,52 @@ nonisolated enum WatchHaptic: String, CaseIterable, Equatable, Sendable {
     case end
 }
 
+/// Activation is asynchronous. Let a foreground event retry a failed request, or a request
+/// whose completion never arrived, without submitting duplicates during launch.
+nonisolated struct WatchActivation {
+    private var requestedAt: TimeInterval?
+
+    mutating func beginIfNeeded(needsActivation: Bool, now: TimeInterval) -> Bool {
+        guard needsActivation else {
+            return false
+        }
+        if let requestedAt, now - requestedAt < 15 {
+            return false
+        }
+        requestedAt = now
+        return true
+    }
+
+    mutating func completed() {
+        requestedAt = nil
+    }
+}
+
 /// The wrist taps of a set with a rep target (Try Finn): one per counted rep, then a success
 /// once the target is reached. Ordinary sets keep the rhythm taps only.
-nonisolated enum WatchTargetTaps {
+nonisolated struct WatchTargetTaps {
+    private var pending: WatchHaptic = .none
+
+    /// Context can update the display before its live copy arrives. Keep the matching tap
+    /// until that live copy arrives or a newer screen supersedes it.
+    mutating func receive(
+        _ incoming: WatchState,
+        after shown: WatchState?,
+        live: Bool,
+        now: TimeInterval
+    ) -> WatchHaptic {
+        if incoming.isNewer(than: shown) {
+            pending = incoming.isFreshForLive(now: now) ? Self.haptic(after: shown, for: incoming) : .none
+        } else if !incoming.matchesShownStateForLive(shown, now: now) {
+            return .none
+        }
+        guard live else {
+            return .none
+        }
+        defer { pending = .none }
+        return pending
+    }
+
     static func haptic(after shown: WatchState?, for incoming: WatchState) -> WatchHaptic {
         guard let target = incoming.target, incoming.hapticsEnabled,
               incoming.stage == .capturing || incoming.stage == .analyzing,
