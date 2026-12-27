@@ -109,7 +109,16 @@ struct StoreKitAccessTests {
         // Isolate the error cases from recently expired subscriptions in the same group.
         session.clearTransactions()
         try #require(session.allTransactions().isEmpty)
-        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        // Under load the simulator can start the test host before UIKit connects its window.
+        // Keep the purchase assertions on a real window scene, even during a cold launch.
+        func purchaseScene() -> UIWindowScene? {
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        }
+        for _ in 0 ..< 150 {
+            if purchaseScene() != nil { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let scene = try #require(purchaseScene())
         try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
         try #require(await session.simulatedError(forAPI: .purchase) != nil)
         do {

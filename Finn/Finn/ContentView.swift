@@ -1389,7 +1389,7 @@ struct ContentView: View {
                     WrappingText(text: String(localized: "Demo and recorded input never read Health."),
                                  style: .footnote, colour: UIColor.label.withAlphaComponent(0.72))
                 }
-                DisclosureGroup("Health data") {
+                DisclosureGroup {
                     ForEach(HealthReadType.allCases, id: \.self) { type in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(type.title).font(.subheadline.weight(.semibold))
@@ -1397,6 +1397,8 @@ struct ContentView: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
+                } label: {
+                    WrappingText(text: String(localized: "Health data"))
                 }
                 .accessibilityIdentifier("options.healthData")
             } header: {
