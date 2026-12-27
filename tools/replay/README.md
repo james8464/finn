@@ -1,5 +1,20 @@
 # Repeatable workout replay
 
+## Web replay
+
+The [interactive example](https://james8464.github.io/finn/) replays two saved sets and a control made by repeating the first visible pose on the same clock. On a Mac with Xcode, run the following from the repository root. The comparison checks that the published data still matches the Swift monitor and final analysis.
+
+```sh
+zsh tools/replay/replay.sh --export-site > /tmp/finn-replay.json
+diff -q site/poses.json /tmp/finn-replay.json
+node --test tools/replay/site.test.mjs
+python3 -m http.server 8000 --directory site --bind 127.0.0.1
+```
+
+Open [the local page](http://127.0.0.1:8000/). Try pausing on a rep, switching views, dragging the time slider and changing language. The same instant should stay selected.
+
+If the Swift results change, inspect the difference and check the explanations and tests before replacing `site/poses.json`. The export contains integer milliseconds, the live count and display points in `BodyJoint.allCases` order. A missing joint stays null. Only drawing uses rounded coordinates. The browser never decodes video or estimates a rep.
+
 ## Synthetic counting checks
 
 Run `FINN_COUNT_SWEEP=1 zsh tools/test_backend.sh --filter SyntheticCountingTests --no-parallel` for the extended check. Run it separately from timing-sensitive model tests. The default backend suite uses one seed per scenario.

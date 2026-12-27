@@ -2,7 +2,13 @@
 
 Finn counts reps for six strength exercises using the iPhone camera. Your Apple Watch shows the count and short cues during the set. If the camera loses sight of a joint it needs to assess a movement, Finn can ask for another take. Video stays on the phone and is never saved.
 
-[Open the project](#open-the-project) · [Team](CONTRIBUTORS.md) · [Support and privacy](https://james8464.github.io/finn/)
+[Try the squat replay](https://james8464.github.io/finn/) · [Open the project](#open-the-project) · [Team](CONTRIBUTORS.md) · [Support and privacy](https://james8464.github.io/finn/)
+
+## What happens if your feet are out of shot?
+
+[Try the squat replay](https://james8464.github.io/finn/). Jump to rep four and switch to **Feet hidden**. Finn still counts the rep from the movement of the hips. It leaves out the depth comparison because Vision picked up an ankle in just two of the 188 frames. **Frozen feed** repeats a single pose over the same 12 seconds. The counter stays at zero.
+
+We used two computer-generated clips and [ran the recorded poses through the app’s Swift code](tools/replay/README.md#web-replay). You can try the replay without a camera, an iPhone or Xcode.
 
 ## Rep counting tests
 
