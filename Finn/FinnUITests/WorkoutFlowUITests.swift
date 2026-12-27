@@ -127,7 +127,8 @@ final class WorkoutFlowUITests: XCTestCase {
             let cue = app.staticTexts.matching(identifier: "capture.liveCaption").matching(
                 NSPredicate(format: "label CONTAINS[cd] %@", item.cue)
             ).firstMatch
-            XCTAssertTrue(cue.waitForExistence(timeout: 15), app.debugDescription)
+            // A loaded simulator can take more than 15 seconds to feed the second complete rep.
+            XCTAssertTrue(cue.waitForExistence(timeout: 30), app.debugDescription)
             capture(app, name: "Measured technique cue (\(item.language))")
             app.terminate()
         }
@@ -292,6 +293,7 @@ final class WorkoutFlowUITests: XCTestCase {
                 ["If you turn on Save workouts", "Finn reads Health only", "Health keeps these workouts"]
             ),
             ("Optional audio", ["Finn says the countdown"]),
+            ("Apple Watch", ["When Finn is open on your paired Apple Watch"]),
             ("privacy.coach", ["Coach uses your question, your conversation with Finn, your first-launch answers and saved set summaries."]),
             ("Optional explanation", ["On supported iPhones, Apple's on-device model"]),
         ]

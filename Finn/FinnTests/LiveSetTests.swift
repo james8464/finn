@@ -175,6 +175,35 @@ nonisolated struct LiveSetMonitorTests {
         return (events, monitor, stoppedAt)
     }
 
+    /// A moving phone can pass the gate for a single review just as the first rep ends.
+    @Test func unstableFirstReadingNeedsConfirmationBeforeSpeaking() throws {
+        let clear = CaptureTraces.squats(reps: 1, from: 0, standing: 0.8)
+        let moving = try clear.map { frame in
+            let hip = try #require(frame.joints[.leftHip])
+            let shift = frame.time < 1 ? 0.0 : 0.06
+            return CaptureTraces.frame(time: frame.time, hipY: hip.y, ankleX: 0.51 + shift, legs: true)
+        }
+        let first = moving.filter { $0.time <= 2.2 }
+        guard case .analyzed(let analysis) = ExerciseAnalyzer.analyse(first, as: .squat) else {
+            Issue.record("The first reading should be measurable")
+            return
+        }
+        #expect(analysis.reps.count == 1)
+        #expect(run(first).events.isEmpty)
+        // A steady camera needs no extra wait. A brief wobble can recover on the next review.
+        #expect(run(Array(clear.prefix(first.count))).events == [.repCounted(1)])
+        #expect(run(moving).events == [.repCounted(1)])
+        let drift = first + moving.dropFirst(first.count).enumerated().map { index, frame in
+            let ankle = index.isMultiple(of: 2) ? 0.62 : 0.65
+            return CaptureTraces.frame(time: frame.time, hipY: 0.42, ankleX: ankle, legs: true)
+        }
+        guard case .insufficientView = ExerciseAnalyzer.analyse(drift, as: .squat) else {
+            Issue.record("Continued camera drift should require a retake")
+            return
+        }
+        #expect(run(drift).events.isEmpty)
+    }
+
     @Test func countsEachRepOnceAndInOrder() {
         let result = run(CaptureTraces.squats(reps: 6, from: 0))
         let counts = result.events.compactMap { event -> Int? in

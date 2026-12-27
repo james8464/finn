@@ -300,6 +300,7 @@ nonisolated struct LiveSetMonitor {
         }
         lastAnalysisTime = last.time
         var events: [LiveSetEvent] = []
+        let previousAnalysisAccepted = analysisAccepted
         analysisAccepted = false
         // one pass gives both the set's frames and where the athlete is in each, for the count and
         // the stop; this runs over the whole set so far every 0.4 s.
@@ -332,8 +333,13 @@ nonisolated struct LiveSetMonitor {
             // to keep every rep ever said: it reached 29 and froze there while the result gave 18.
             // Now it follows the analysis, down as well as up, and a number already said is shown
             // again without being spoken.
+            // A moving phone or a blurred view can pass for just one review. With no prior
+            // accepted analysis or steady framing, confirm a lone first rep on the next review.
+            var readiness = StartReadiness()
+            let needsConfirmation = highestSaid == 0 && reps.count == 1 && !previousAnalysisAccepted
+                && !set.contains { readiness.update(with: $0, definition: definition) >= 1 }
             let stableCount = countStabiliser.accept(
-                measured: reps.count,
+                measured: needsConfirmation ? 0 : reps.count,
                 shown: countedReps,
                 at: last.time
             )

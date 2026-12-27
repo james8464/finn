@@ -86,7 +86,7 @@ Onboarding ends with the Finn Coach+ offer (weekly or annual subscription, Store
 
 ### Apple Watch
 
-Before the phone connects, the Watch uses its own language. An embedded companion mirrors the exercise, stage and coaching, and shows rep progress for sets with a target. The iPhone starts and stops sets. The Watch offers optional rhythm taps. Physical Watch delivery still needs verification.
+Before the phone connects, the Watch uses its own language. The companion mirrors the exercise, stage and coaching, and shows rep progress for sets with a target. The iPhone starts and stops sets. The Watch offers optional rhythm taps. For a set with a target, only a fresh live message can trigger a rep or target tap. Saved updates can refresh the display silently. Both apps retry failed activation when they return to the foreground. Physical Watch delivery still needs verification.
 
 ### Apple Health
 
@@ -126,7 +126,7 @@ Automated checks cover Swift logic, simulator flows, and generated video replays
 
 See the [validation protocol](docs/validation/squat-v1-protocol.md), [results](docs/validation/squat-v1-results.md), [exercise rules](docs/validation/exercise-rules-v1.md), and [form checks](docs/validation/form-checks-v1.md) — whose squat and push-up limits were checked against a labeled public set of good and bad side-view videos.
 
-The app checks visibility, viewpoint, and which person it follows before giving advice. A live count can still precede a final retake when the end-of-set evidence gate rejects a set.
+The app checks visibility, viewpoint, and which person it follows before giving advice. When there is no earlier accepted analysis or steady framing, Finn waits for the next review before announcing a single first rep. A live count can still precede a final retake when the end-of-set evidence gate rejects a set.
 
 > **Important**
 >

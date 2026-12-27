@@ -20,7 +20,8 @@ final class WatchLink: NSObject, WCSessionDelegate {
     private(set) var rhythmInterval: Int
     let workout = RhythmWorkoutSession()
 
-    @ObservationIgnored private var isStarted = false
+    @ObservationIgnored private var activation = WatchActivation()
+    @ObservationIgnored private var targetTaps = WatchTargetTaps()
     @ObservationIgnored private var clock: WatchRhythmClock
     @ObservationIgnored private var rhythmArmed = false
     @ObservationIgnored private var lastPhoneStateAt = 0.0
@@ -50,10 +51,9 @@ final class WatchLink: NSObject, WCSessionDelegate {
         #if DEBUG
             // Scripted product-film state. No Health session, phone message, or measurement is created.
             if ProcessInfo.processInfo.arguments.contains("-finn-presentation-tip") {
-                guard !isStarted else {
+                guard state == nil else {
                     return
                 }
-                isStarted = true
                 state = WatchState(
                     stage: .capturing,
                     exercise: "Squat",
@@ -65,13 +65,21 @@ final class WatchLink: NSObject, WCSessionDelegate {
                 return
             }
         #endif
-        guard !isStarted, WCSession.isSupported() else {
+        guard WCSession.isSupported() else {
             return
         }
-        isStarted = true
         let session = WCSession.default
+        guard activation.beginIfNeeded(
+            needsActivation: session.activationState == .notActivated,
+            now: ProcessInfo.processInfo.systemUptime
+        ) else {
+            return
+        }
         session.delegate = self
         session.activate()
+        guard tickTask == nil else {
+            return
+        }
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(200))
@@ -114,19 +122,17 @@ final class WatchLink: NSObject, WCSessionDelegate {
     private func apply(_ incoming: WatchState, live: Bool) {
         let now = Date().timeIntervalSince1970
         let fresh = incoming.isFreshForLive(now: now)
+        let tap = targetTaps.receive(incoming, after: state, live: live, now: now)
         guard incoming.isNewer(than: state) else {
-            // context and a live message may arrive in either order with the same timestamp.
-            // The live copy still confirms liveness; it doesn't replay a state or tap.
             if live, incoming.matchesShownStateForLive(state, now: now) {
                 lastPhoneStateAt = ProcessInfo.processInfo.systemUptime
                 isLiveCapture = incoming.stage == .capturing
                 followCapture()
+                play(tap)
             }
             return
         }
         let previousSetID = state?.setID
-        // a saved state read later never taps the wrist
-        let tap = fresh ? WatchTargetTaps.haptic(after: state, for: incoming) : .none
         state = incoming
         if fresh {
             lastPhoneStateAt = ProcessInfo.processInfo.systemUptime
@@ -141,6 +147,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
         } else {
             stopRhythm()
         }
+        play(tap)
+    }
+
+    private func play(_ tap: WatchHaptic) {
         switch tap {
         case .rep:
             if !rhythmEnabled {
@@ -236,10 +246,11 @@ final class WatchLink: NSObject, WCSessionDelegate {
         activationDidCompleteWith activationState: WCSessionActivationState,
         error: (any Error)?
     ) {
-        let reachable = session.isReachable
-        let saved = WatchState(message: session.receivedApplicationContext)
+        let reachable = activationState == .activated && session.isReachable
+        let saved = activationState == .activated ? WatchState(message: session.receivedApplicationContext) : nil
         let now = Date().timeIntervalSince1970
         Task { @MainActor [weak self] in
+            self?.activation.completed()
             self?.isPhoneReachable = reachable
             if let saved, !saved.isStale(now: now) {
                 self?.apply(saved, live: false)
@@ -252,6 +263,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
         Task { @MainActor [weak self] in
             self?.isPhoneReachable = reachable
             if !reachable {
+                self?.targetTaps = WatchTargetTaps()
                 self?.isLiveCapture = false
                 self?.stopRhythm()
             }
