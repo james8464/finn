@@ -14,6 +14,7 @@ struct LastSetWidgetView: View {
     let family: WidgetFamily
     /// today, for "Today 9:41" versus a date; tests fix it
     var now: Date = .now
+    var isPreview = false
 
     private var startURL: URL {
         FinnDeepLink.startSet(exerciseKey: snapshot?.exerciseKey).url
@@ -124,8 +125,12 @@ struct LastSetWidgetView: View {
         HStack(spacing: 4) {
             Image(systemName: "figure.strengthtraining.functional")
                 .font(.caption.weight(.semibold))
-            Text("Last set")
-                .font(.caption.weight(.semibold))
+            if isPreview {
+                DemoTag()
+            } else {
+                Text("Last set")
+                    .font(.caption.weight(.semibold))
+            }
         }
         .foregroundStyle(.secondary)
     }
@@ -205,12 +210,33 @@ struct SetActivityCompactLeading: View {
 struct SetActivityCompactTrailing: View {
     let attributes: FinnSetActivityAttributes
     var body: some View {
-        Text(attributes.startedAt, style: .timer)
-            .font(.callout.weight(.medium))
-            .monospacedDigit()
-            .frame(width: 44)
-            .multilineTextAlignment(.trailing)
-            .padding(.trailing, 4)
+        if attributes.demoInput {
+            DemoTag()
+        } else {
+            Text(attributes.startedAt, style: .timer)
+                .font(.callout.weight(.medium))
+                .monospacedDigit()
+                .frame(width: 44)
+                .multilineTextAlignment(.trailing)
+                .padding(.trailing, 4)
+        }
+    }
+}
+
+/// The minimal island has room for the source or the count, but not both.
+struct SetActivityMinimal: View {
+    let attributes: FinnSetActivityAttributes
+    let state: FinnSetActivityAttributes.ContentState
+
+    var body: some View {
+        if attributes.demoInput {
+            DemoTag()
+        } else {
+            Text("\(state.reps)")
+                .font(.callout.weight(.semibold))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+        }
     }
 }
 
@@ -219,6 +245,8 @@ struct DemoTag: View {
     var body: some View {
         Text("DEMO")
             .font(.caption2.bold())
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .foregroundStyle(.black)
             .padding(.horizontal, 4)
             .padding(.vertical, 1)

@@ -16,6 +16,7 @@ struct FinnWidgetsBundle: WidgetBundle {
 struct LastSetEntry: TimelineEntry {
     let date: Date
     let snapshot: LastSetSnapshot?
+    let isPreview: Bool
 }
 
 /// reads the App Group once per reload; the app asks for a reload every time the history changes,
@@ -31,7 +32,8 @@ struct LastSetProvider: TimelineProvider {
                 reps: 12,
                 capturedAt: .now,
                 partlyVisible: false
-            )
+            ),
+            isPreview: true
         )
     }
 
@@ -44,7 +46,7 @@ struct LastSetProvider: TimelineProvider {
     }
 
     private func current() -> LastSetEntry {
-        LastSetEntry(date: .now, snapshot: SharedSetStore.appGroup?.read())
+        LastSetEntry(date: .now, snapshot: SharedSetStore.appGroup?.read(), isPreview: false)
     }
 }
 
@@ -66,7 +68,7 @@ struct LastSetWidgetEntryView: View {
     let entry: LastSetEntry
 
     var body: some View {
-        LastSetWidgetView(snapshot: entry.snapshot, family: family, now: entry.date)
+        LastSetWidgetView(snapshot: entry.snapshot, family: family, now: entry.date, isPreview: entry.isPreview)
     }
 }
 
@@ -117,10 +119,7 @@ struct SetLiveActivityWidget: Widget {
             } compactTrailing: {
                 SetActivityCompactTrailing(attributes: context.attributes)
             } minimal: {
-                Text("\(context.state.reps)")
-                    .font(.callout.weight(.semibold))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
+                SetActivityMinimal(attributes: context.attributes, state: context.state)
             }
             .keylineTint(.primary)
         }

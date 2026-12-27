@@ -120,7 +120,17 @@ jobs:
         timeout-minutes: 75
         if: ${{ !cancelled() }}
         shell: bash
+        env:
+          FINN_SYNTHETIC_RETAKE_DIR: ${{ runner.temp }}/synthetic-retakes
         run: tools/replay/test_generated_videos.sh 2>&1 | tee "$RUNNER_TEMP/replay.log"
+      - name: Preserve synthetic traces for provisional counts before a retake
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synthetic-retakes-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/synthetic-retakes/*.poses.json
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Test validation scorer
         if: ${{ !cancelled() }}
         run: python3 -m unittest discover -s docs/validation -p 'test_*.py'

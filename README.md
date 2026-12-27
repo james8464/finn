@@ -98,7 +98,7 @@ App Intents can start a selected set, report the last saved set, or open History
 
 ### Widgets and Live Activities
 
-The embedded extension shows the last measured set and can open the camera on its exercise. A local Live Activity shows count and elapsed time during a set. Shared data contains a saved-set summary — not video or Health data. Unit tests and a simulator build exist; App Group provisioning and the experience on a physical iPhone remain unchecked.
+The embedded extension shows the last measured set and can open the camera on its exercise. A local Live Activity shows count and elapsed time during a set. Widget gallery examples and simulated Live Activities carry a demo label. In the smallest Dynamic Island view, this label takes the place of the simulated count. Shared data contains a saved-set summary — not video or Health data. Unit tests and a simulator build exist; App Group provisioning and the experience on a physical iPhone remain unchecked.
 
 ### Distribution setup
 
