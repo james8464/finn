@@ -17,6 +17,9 @@ if [[ "${1:-}" == "--benchmark" ]]; then
   entry=Benchmark
   flags=(-O -whole-module-optimization)
   shift
+elif [[ "${1:-}" == "--export-site" ]]; then
+  entry=ExportSite
+  shift
 fi
 xcrun swiftc -swift-version 6 "${flags[@]}" -o "$binary" \
   "$project_root/tools/replay/$entry.swift" \
