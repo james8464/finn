@@ -3,32 +3,118 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <title>Finn — Support and privacy</title>
+    <meta name="color-scheme" content="dark" />
+    <title>Finn | Squat replay, support and privacy</title>
     <meta
       name="description"
-      content="Support and privacy information for Finn, the iPhone movement review app."
+      content="Replay a set of squats through Finn’s iPhone rep counter. Find support and privacy information."
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="replay.css" />
+    <script type="module" src="replay.js"></script>
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
+    <a class="skip" href="#main" data-fr="Aller au contenu">Skip to content</a>
     <header>
       <div class="shell">
-        <a class="wordmark" href="./" aria-label="Finn home">finn.</a>
-        <nav aria-label="Primary"><a href="support.html">Support</a><a href="privacy.html">Privacy</a></nav>
+        <a class="wordmark" href="./">finn.</a>
+        <nav>
+          <a href="support.html" data-fr="Aide">Support</a>
+          <a href="privacy.html" data-fr="Confidentialité">Privacy</a>
+          <button hidden id="language" lang="fr">Français</button>
+        </nav>
       </div>
     </header>
     <main id="main" class="shell">
-      <p class="eyebrow">Finn for iPhone</p>
-      <h1>Stronger starts together.</h1>
-      <p class="lede">Help and privacy information for Finn's iPhone exercise reviews.</p>
+      <div class="intro">
+        <p class="eyebrow" data-fr="Finn pour iPhone">Finn for iPhone</p>
+        <h1 data-fr="Six squats. Deux prises.">Six squats. Two views.</h1>
+        <p
+          class="lede"
+          data-fr="Si vos pieds sortent du cadre, Finn peut-il toujours compter vos squats ? Comparez les deux prises, puis figez l’image pour voir ce qui change."
+        >
+          Can Finn still count your squats if your feet slip out of frame? Switch between the two recordings,
+          then try a frozen feed.
+        </p>
+      </div>
+      <section hidden id="replay" aria-labelledby="heading">
+        <div class="viewer">
+          <div class="stage">
+            <h2 class="eyebrow" id="heading" data-fr="Simulation de squats">Simulated squats</h2>
+            <svg id="pose" aria-hidden="true" viewBox="0 0 750 1000">
+              <path id="bones"></path>
+              <g id="joints"></g>
+            </svg>
+            <span id="missing" hidden data-fr="Suivi perdu">Tracking lost</span>
+            <div class="tally">
+              <strong id="count">0</strong><span data-fr="Répétitions">Reps so far</span>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="choices" role="group" aria-labelledby="heading">
+              <button data-scene="clear" data-fr="Pieds visibles">Full view</button>
+              <button data-scene="covered" data-fr="Pieds cachés">Feet hidden</button>
+              <button data-scene="frozen" data-fr="Image figée">Frozen feed</button>
+            </div>
+            <div id="result" aria-live="polite">
+              <p class="eyebrow" data-fr="Résultat de la série">End of set</p>
+              <h2 id="outcome"></h2>
+              <p id="why"></p>
+            </div>
+            <div class="controls">
+              <div class="row">
+                <label for="scrub" data-fr="Hauteur des hanches">Hip height</label><span id="clock"></span>
+              </div>
+              <svg class="chart" aria-hidden="true" viewBox="0 0 1000 160" preserveAspectRatio="none">
+                <path id="height"></path>
+                <line id="cursor" y1="0" y2="160"></line>
+              </svg>
+              <input id="scrub" type="range" min="0" value="0" step="1" />
+              <div class="actions">
+                <button id="play">Play</button>
+                <div id="jumps" role="group" aria-label="Jump to a rep"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <p
+        id="fallback"
+        data-fr="Finn compte les six squats dans les deux prises. Sans les chevilles, il ne peut pas comparer la profondeur. L’image figée donne zéro répétition."
+      >
+        Finn counts all six squats in both recordings. Without a good view of the ankles, it leaves out depth
+        comparisons. The frozen feed gives zero reps.
+      </p>
+      <div class="evidence">
+        <p
+          data-fr="Ces exemples utilisent les points relevés par Apple Vision sur des vidéos de synthèse et les résultats du code Swift de Finn. Cette page n’utilise pas votre caméra."
+        >
+          These are joint positions from Apple Vision on computer-generated clips, with counts from Finn’s
+          Swift code. This page never uses your camera.
+        </p>
+        <a
+          href="https://github.com/james8464/finn/blob/main/COUNTING.md"
+          data-fr="Voir les tests sur GitHub ↗"
+          >See the tests on GitHub ↗</a
+        >
+      </div>
+      <h2 data-fr="Ensemble dès le départ.">Stronger starts together.</h2>
+      <p class="meta" data-fr="Aide et confidentialité pour le suivi de vos exercices sur iPhone.">
+        Help and privacy information for Finn's iPhone exercise reviews.
+      </p>
       <div class="links">
         <a href="support.html"
-          >Get support<span>Set up your phone, understand a result, and find help.</span></a
-        ><a href="privacy.html"
-          >Read the privacy policy<span>What Finn processes and keeps on your iPhone.</span></a
+          ><b data-fr="Obtenir de l’aide">Get support</b
+          ><span data-fr="Installer votre téléphone, lire un résultat et contacter l’équipe."
+            >Set up your phone, understand a result, and find help.</span
+          ></a
+        >
+        <a href="privacy.html"
+          ><b data-fr="Lire la politique de confidentialité">Read the privacy policy</b
+          ><span data-fr="Les données que Finn traite et conserve sur votre iPhone."
+            >What Finn processes and keeps on your iPhone.</span
+          ></a
         >
       </div>
     </main>

@@ -1,0 +1,296 @@
+:root {
+  color-scheme: dark;
+  --paper: #090909;
+  --ink: #fff;
+  --quiet: #bdbdbd;
+  --line: #424242;
+  --accent: #ff78b5;
+  --trace: #ff2d92;
+}
+.shell {
+  width: min(100% - 2.5rem, 1040px);
+}
+header .shell,
+nav,
+.row,
+.actions,
+.choices,
+#jumps {
+  display: flex;
+  align-items: center;
+}
+nav {
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+main {
+  padding: clamp(2rem, 5vw, 4rem) 0 2rem;
+}
+.intro p {
+  margin-top: 0;
+}
+.eyebrow {
+  margin: 0;
+}
+.lede {
+  max-width: 42rem;
+  margin-bottom: 2rem;
+  font-size: clamp(1rem, 2.4vw, 1.18rem);
+}
+#replay {
+  border: none;
+  padding: 0;
+}
+.viewer {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  background: #202020;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.stage {
+  position: relative;
+  background-color: #131313;
+  background-image:
+    linear-gradient(#232323 1px, transparent 1px), linear-gradient(90deg, #232323 1px, transparent 1px);
+  background-size: 2.7rem 2.7rem;
+  min-height: 24rem;
+}
+#heading,
+.tally {
+  position: absolute;
+  left: 1.25rem;
+}
+#heading {
+  top: 1.25rem;
+}
+.tally {
+  bottom: 1.25rem;
+  display: grid;
+  font-size: 0.8rem;
+  color: var(--quiet);
+}
+.tally strong {
+  font:
+    600 3.6rem/1.15 ui-monospace,
+    monospace;
+  color: var(--ink);
+}
+#missing {
+  position: absolute;
+  inset: 50% 0 auto;
+  text-align: center;
+}
+#pose {
+  position: absolute;
+  inset: 9% 0 0;
+  height: 91%;
+  width: 100%;
+}
+#bones {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 11;
+  stroke-linecap: round;
+}
+#joints {
+  fill: #131313;
+  stroke: var(--trace);
+}
+#joints circle,
+.chart * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2;
+}
+#joints .hip {
+  fill: var(--ink);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+button,
+input {
+  font: inherit;
+  cursor: pointer;
+}
+button {
+  border: 1px solid transparent;
+  border-radius: 0.7rem;
+  background: none;
+  color: var(--quiet);
+  font-weight: 550;
+  min-height: 44px;
+  padding: 0.35rem 0.6rem;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+#language {
+  padding-inline: 0;
+  color: var(--accent);
+}
+.choices {
+  background: var(--paper);
+  padding: 4px;
+  border-radius: 0.9rem;
+}
+.choices button {
+  flex: 1;
+  font-size: 0.9rem;
+  line-height: 1.15;
+}
+button:hover,
+button[aria-pressed="true"],
+button[aria-current="true"] {
+  background: #383838;
+  color: white;
+}
+button[aria-current="true"] {
+  border-color: var(--trace);
+}
+#outcome {
+  margin: 0.3rem 0;
+  font-size: clamp(1.3rem, 3vw, 1.75rem);
+}
+#why {
+  margin: 0;
+  color: var(--quiet);
+}
+.controls {
+  margin-top: auto;
+}
+.row {
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+#clock {
+  font-family: ui-monospace, monospace;
+}
+.chart {
+  height: 4rem;
+  display: block;
+  width: calc(100% - 16px);
+  margin: 0.4rem 8px 0;
+  overflow: visible;
+}
+#height {
+  stroke: var(--trace);
+  fill: none;
+}
+#cursor {
+  stroke: white;
+}
+#scrub {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.3rem;
+  height: 2.4rem;
+  accent-color: white;
+}
+.actions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+#play {
+  background: white;
+  color: #090909;
+  min-width: 6.5rem;
+}
+#jumps {
+  gap: 0.2rem;
+  flex-wrap: wrap;
+}
+#jumps button {
+  min-width: 2.2rem;
+  font-family: ui-monospace, monospace;
+}
+.evidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.87rem;
+  color: var(--quiet);
+  margin: 1rem 0 3.5rem;
+}
+.evidence p {
+  margin: 0;
+}
+.links a {
+  color: var(--ink);
+}
+@media (max-width: 830px) {
+  .viewer {
+    grid-template-columns: 1fr;
+  }
+  .stage {
+    min-height: 15rem;
+    height: 34vh;
+  }
+  .panel {
+    gap: 1.1rem;
+  }
+  .tally strong {
+    font-size: 2.7rem;
+  }
+}
+@media (max-width: 520px) {
+  .shell {
+    width: calc(100% - 1.5rem);
+  }
+  header .shell,
+  nav {
+    gap: 0.55rem;
+  }
+  nav {
+    font-size: 0.8rem;
+    justify-content: flex-end;
+  }
+  .choices button {
+    padding-inline: 0.2rem;
+    font-size: 0.8rem;
+  }
+  #jumps {
+    flex: 1 0 100%;
+  }
+  #jumps button {
+    flex: 1;
+  }
+  #play {
+    width: 100%;
+  }
+  #heading {
+    top: 0.65rem;
+    left: 0.8rem;
+    font-size: 0.66rem;
+  }
+  .tally {
+    bottom: 0.7rem;
+    left: 0.8rem;
+  }
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root {
+    --quiet: white;
+    --line: white;
+  }
+  .stage {
+    background-image: none;
+  }
+  button {
+    border-color: white;
+  }
+  button[aria-pressed="true"],
+  button[aria-current="true"] {
+    color: black;
+    background: white;
+  }
+}

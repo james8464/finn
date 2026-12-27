@@ -4,6 +4,18 @@
 
 [Full test notes](https://github.com/james8464/finn/blob/741e91592e38540dac5102edbfa743f6dfeb2e72/docs/validation/app-test-2026-12-13.md) · [Test implementation](https://github.com/james8464/finn/blob/741e91592e38540dac5102edbfa743f6dfeb2e72/Finn/FinnTests/SyntheticCountingTests.swift)
 
+## Look at one squat set
+
+[Scrub through the two simulated recordings](https://james8464.github.io/finn/) or select a rep to see the first frame where Finn counts it. A gap in the pink line means both hips were missing. The line shows their mean height in the image. The [counter](Finn/Finn/Workout/LiveSet.swift) uses the original positions, timestamps and confidence scores.
+
+| Replay | Frames with an ankle | Final reps | Reps with a posture reading |
+| --- | ---: | ---: | ---: |
+| Full view | 152 / 188 | 6 | 6 |
+| Feet hidden | 2 / 188 | 6 | 0 |
+| First frame repeated | 188 / 188 | 0 | 0 |
+
+The [web replay](tools/replay/README.md#web-replay) uses saved Vision points from two generated clips. The December sweep below starts with synthetic joint coordinates and checks all six exercises separately.
+
 ## Six movements, 40 seeds per condition
 
 Each moving set had six scheduled cycles. Each cell reports sets with the expected count divided by trials. A still control succeeds only with zero reps.
