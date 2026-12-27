@@ -4,6 +4,30 @@
     "": {
       "localizations": {}
     },
+    "capture.pullUp.singular": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "pull-up" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "traction" } }
+      }
+    },
+    "capture.pushUp.singular": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "push-up" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "pompe" } }
+      }
+    },
+    "static lunges": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "static lunges" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "fentes statiques" } }
+      }
+    },
+    "stiff-leg deadlifts": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "stiff-leg deadlifts" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "soulevés de terre jambes tendues" } }
+      }
+    },
     "Monthly": {
       "extractionState": "stale",
       "localizations": {
