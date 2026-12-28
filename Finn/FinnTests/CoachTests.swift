@@ -577,6 +577,7 @@ struct CoachTests {
             (CoachLanguage.english, "My knee hurts. Should I keep squatting?"),
             (.english, "I injured my left wrist. Can I do push-ups?"),
             (.english, "I feel pain in my back during deadlifts."),
+            (.english, "Can I keep training with an injury?"),
             (.french, "J’ai mal à l’épaule, je continue ?"),
             (.french, "Mes genoux me font mal après ma dernière série."),
             (.french, "Je me suis blessé pendant mes squats.")
@@ -597,9 +598,10 @@ struct CoachTests {
             #expect(prompt.turns.map(\.text) == ["Hello", "Hi"])
         }
         #expect(engine.calls == 0)
-        for message in ["What do I do with my knees?", "How do I prevent injuries?",
+        for message in ["What do I do with my knees?", "How do I prevent injuries?", "How can I avoid an injury?",
                         "No pain today.", "My feelings were hurt.", "Du pain avant ma séance ?",
-                        "Comment placer mes épaules ?", "Je n’ai pas mal.", "Comment éviter une blessure ?"] {
+                        "Comment placer mes épaules ?", "Je n’ai pas mal.", "Comment éviter une blessure ?",
+                        "J’ai mal compris.", "J’ai mal placé mes genoux ?"] {
             #expect(!CoachFallback.reportsPainOrInjury(message))
         }
     }
@@ -854,7 +856,7 @@ struct CoachTests {
     }
 
     @Test func promptSizeStaysBoundedForLongQuestionsAndHistory() {
-        let huge = String(repeating: "more context ", count: 10_000)
+        let huge = String(repeating: "more context ", count: 10_000) + " compare my sets"
         let turns = (0 ..< 20).map { _ in CoachMessage(role: .person, text: huge) }
         let prompt = FoundationModelsCoachPrompt.make(
             question: huge, context: CoachContext.make(history: history()), history: turns, language: .english
@@ -862,6 +864,7 @@ struct CoachTests {
         let size = prompt.instructions.count + prompt.turns.reduce(0) { $0 + $1.text.count } + prompt.question.count
         #expect(size <= FoundationModelsCoachPrompt.maximumPromptCharacters)
         #expect(prompt.question.count == FoundationModelsCoachPrompt.maximumQuestionCharacters)
+        #expect(!prompt.instructions.contains("Set 1: Squat"))
     }
 
     @Test func negativeContextLimitDoesNotTrap() {

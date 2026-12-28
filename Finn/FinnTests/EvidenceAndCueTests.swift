@@ -117,6 +117,25 @@ nonisolated struct EvidenceAndCueTests {
         )
         #expect(explanation.contains("hands steady"))
         #expect(!explanation.contains("hands planted"))
+        #expect(explanation.contains("couldn’t track your wrist"))
+        #expect(!explanation.contains("shifted by"))
+    }
+
+    @Test func wristTrackingJumpDoesNotAssertTheAthleteMoved() {
+        let frames = clearTrace().enumerated().map { index, frame in
+            var joints = frame.joints
+            joints[.leftShoulder] = JointPoint(x: 0.47, y: 0.28, confidence: 0.99)
+            // The wrist estimate switches position when an obstruction covers the hand.
+            joints[.leftWrist] = JointPoint(x: index < 15 ? 0.30 : 0.62, y: 0.08, confidence: 0.99)
+            return PoseFrame(time: frame.time, subjectCount: 1, joints: joints)
+        }
+        let requirement = ExerciseDefinition.pullUp.evidence
+        #expect(EvidenceGate.assess(frames, requirement: requirement) == .reject(.unstableFraming))
+        let reason = EvidenceGate.explanation(for: .unstableFraming, frames: frames, requirement: requirement)
+        #expect(reason.contains("Finn’s estimate of your wrist position shifted by 32% of the frame"))
+        #expect(reason.contains("the limit is 10%"))
+        #expect(reason.contains("hands steady and in view"))
+        #expect(!reason.contains("Your wrist moved"))
     }
 
     @Test func stableRangeEmitsNoCue() {

@@ -264,7 +264,7 @@ nonisolated struct LiveSetMonitor {
     private(set) var sawFasterRep = false
     /// The latest analysis measured the set so far. Right after a gap it may refuse it for a while
     /// (coverage under 80%); reps done then are counted once it measures again.
-    private var analysisAccepted = false
+    private(set) var analysisAccepted = false
     /// The latest analysis ended partway through a movement: a slow rep is under way, not idleness.
     private var midMovement = false
     private var lastAnalysisTime = -Double.infinity

@@ -690,6 +690,10 @@ final class WorkoutSessionModel {
     private func releaseCapturedFrames() {
         liveMonitor = nil
         frames = []
+        if case .measured = result { return }
+        liveRepCount = 0
+        liveCaption = nil
+        liveCoachMessage = nil
     }
 
     /// The general retake advice fits a refusal for joints Finn could not see; other refusals
@@ -854,8 +858,15 @@ final class WorkoutSessionModel {
     @ObservationIgnored private var livePersonalisationContext = LiveCoachContext()
 
     private func followLiveSet() {
+        let previouslyAccepted = liveMonitor?.analysisAccepted == true
         guard let events = liveMonitor?.update(with: frames), let monitor = liveMonitor else {
             return
+        }
+        if previouslyAccepted && !monitor.analysisAccepted {
+            // Withdraw the last cue, including any personalization still in flight.
+            personalisedLiveCoach.reset()
+            liveCaption = nil
+            liveCoachMessage = nil
         }
         let definition = monitor.definition
         if let event = LiveSetEvent.coachingEvent(in: events) {

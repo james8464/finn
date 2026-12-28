@@ -288,6 +288,34 @@ struct WorkoutSessionModelTests {
         #expect(model.frameCount == 0)
     }
 
+    @Test func rejectedTrackingClearsProvisionalCoachingAndResultCount() async throws {
+        let source = TestPoseSource()
+        let model = WorkoutSessionModel(source: source)
+        await model.startPreview()
+        await model.beginSet(countdown: 0)
+        let frames = trace(reps: 6)
+        for frame in frames { source.emit(frame) }
+        let last = try #require(frames.last)
+        try await waitUntil { model.livePose?.time == last.time }
+        #expect(model.liveRepCount >= 5)
+        #expect(model.liveCoachMessage != nil)
+
+        // A second person enters and the source cannot identify the athlete.
+        for index in 1 ... 40 {
+            source.emit(PoseFrame(time: last.time + Double(index) / 10, subjectCount: 2, joints: last.joints))
+        }
+        try await waitUntil { model.livePose?.time == last.time + 4 }
+        #expect(model.liveCoachMessage == nil)
+        #expect(model.liveCaption == nil)
+        await model.endSet()
+        guard case .insufficientView = model.result else {
+            Issue.record("An ambiguous set must request a retake")
+            return
+        }
+        #expect(model.liveRepCount == 0)
+        #expect(model.history.isEmpty)
+    }
+
     @Test func cameraClockRestartClearsPreviousSegmentCoachingAndCount() async throws {
         let source = TestPoseSource()
         let model = WorkoutSessionModel(source: source)

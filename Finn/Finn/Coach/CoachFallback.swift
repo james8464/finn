@@ -16,8 +16,10 @@ nonisolated enum CoachFallback {
         let body = #"(?:knees?|back|chest|shoulders?|wrists?|arms?|elbows?|legs?|hips?|neck|ankles?|joints?|muscles?|foot|feet|heels?)"#
         let pattern = #"\b(?:\#(body) (?:pain|injury|aches?|hurts?|is hurting)|(?:hurt|injured|sprained) my (?:left |right )?\#(body)"#
             + #"|(?:it|this|squats?|lunges?|push[- ]?ups?|pull[- ]?ups?|deadlifts?) hurts?|(?:i'm|i am|i got|i feel) injured"#
-            + #"|(?:sharp|severe|sudden|have|feel|in|through|my|some|with) pain|pain (?:in my|when|during|after|while)|(?:my|an|this) injury"#
-            + #"|j'ai (?:tres |encore )?mal|(?:fait|font) mal|(?:une|des|ma|mes|cette) douleurs?|douleur (?:au|aux|a|pendant|apres)"#
+            + #"|(?:sharp|severe|sudden|have|feel|in|through|my|some|with) pain|pain (?:in my|when|during|after|while)"#
+            + #"|(?:my|this|(?:have|had|with|after|through|from|got) an) injury"#
+            + #"|j'ai (?:tres |encore )?mal(?! (?:compris|fait|lu|dormi|place)\b)|(?:fait|font) mal"#
+            + #"|(?:une|des|ma|mes|cette) douleurs?|douleur (?:au|aux|a|pendant|apres)"#
             + #"|douloureux|douloureuses?|blesse[es]?|(?:avec une|ma|cette|j'ai une) (?:blessure|entorse))\b"#
         return try? NSRegularExpression(pattern: pattern)
     }()

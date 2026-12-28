@@ -1,11 +1,23 @@
 import AVFoundation
 import Foundation
+import HealthKit
 import Testing
 @testable import Finn
 
 /// Personalize with Health: the coach's rules on values already read, and the session model's offer,
 /// permission and heart rate, with a fake in place of HealthKit.
 struct HealthCoachTests {
+    @Test func personalizationRequestsOnlyTheNineDisplayedHealthTypes() {
+        let expected: Set<HKObjectType> = [
+            HKQuantityType(.restingHeartRate), HKQuantityType(.heartRateVariabilitySDNN),
+            HKQuantityType(.vo2Max), HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned),
+            HKQuantityType(.stepCount), HKCategoryType(.sleepAnalysis),
+            HKQuantityType(.bodyMass), HKQuantityType(.height)
+        ]
+        #expect(HealthKitReader.readTypes == expected)
+        #expect(HealthReadType.allCases.count == expected.count)
+    }
+
     @Test func aShortNightSuggestsALighterSessionAndSaysItComesFromSleep() throws {
         var health = HealthSnapshot()
         health.sleepLastNight = 5 * 3600 + 40 * 60
@@ -192,7 +204,7 @@ struct HealthSessionTests {
         #expect(setup.health.requests == 1)
         #expect(setup.model.readinessNote?.basis == "From your sleep in Health.")
 
-        // the watch sends its heart rate while the next set runs.
+        // An older companion can send heart-rate readings during a set.
         await setup.model.startPreview()
         await setup.model.beginSet(countdown: 0)
         setup.model.receiveHeartRate(118, at: setup.clock.date)

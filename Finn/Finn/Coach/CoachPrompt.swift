@@ -72,7 +72,9 @@ enum FoundationModelsCoachPrompt {
         language: CoachLanguage,
         maximumCharacters: Int = maximumPromptCharacters
     ) -> CoachPrompt {
-        let previous = history.last { $0.role == .person }?.text ?? ""
+        // Match intent only in the question the model can actually read.
+        let question = String(question.prefix(maximumQuestionCharacters))
+        let previous = String((history.last { $0.role == .person }?.text ?? "").prefix(maximumQuestionCharacters))
         let sets = max(setsNeeded(for: question), setsNeeded(for: previous))
         // The fixed welcome has no engine. It does not mean the person has already had a reply.
         let answered = history.contains { $0.role == .coach && $0.engine != nil }
@@ -89,7 +91,6 @@ enum FoundationModelsCoachPrompt {
         }
         let instructions = instructions(language: language) + "\n\n" + turn + "\n\n"
             + memory(context: context, language: language, sets: sets)
-        let question = String(question.prefix(maximumQuestionCharacters))
         return CoachPrompt(
             instructions: instructions,
             turns: turns(history, maximumCharacters: maximumCharacters - instructions.count - question.count),

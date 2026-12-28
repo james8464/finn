@@ -213,6 +213,7 @@ struct ContentView: View {
         .alert("Delete all local data?", isPresented: $deleteAllRequested) {
             Button("Delete all data", role: .destructive) {
                 model.deleteAllData()
+                hasTriedFinn = false
                 badges.reset()
                 // the reload reads the defaults back through properties that persist every
                 // change, so the keys it writes are forgotten once more below; the model keeps
@@ -775,7 +776,7 @@ struct ContentView: View {
     private func replayOnboarding() {
         preferences.onboardingCompleted = false
         preferences.personalisationOffered = false
-        hasTriedFinn = false // TEMPORARY with `FinnFirstTryTrigger.swift`.
+        hasTriedFinn = false
         tabRoutes = [:]
         selectedTab = .home
         showsOnboarding = true

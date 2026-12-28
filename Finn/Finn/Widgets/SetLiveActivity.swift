@@ -147,7 +147,7 @@ final class SetLiveActivity {
         do {
             return try Activity.request(attributes: attributes, content: content, pushType: nil)
         } catch {
-            Self.log.error("Live Activity refused: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("Live Activity request failed")
             return nil
         }
     }

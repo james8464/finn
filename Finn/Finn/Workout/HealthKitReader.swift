@@ -5,9 +5,7 @@ import HealthKit
 /// say; this file maps HealthKit samples to a `HealthSnapshot`. It touches HealthKit only after the
 /// person turned the option on, and keeps nothing: each snapshot is read again when needed.
 ///
-/// APIs as documented by Apple (checked October 2026): `requestAuthorization(toShare:read:)`,
-/// `HKSampleQueryDescriptor` and `HKStatisticsCollectionQueryDescriptor` with `result(for:)`,
-/// `dateOfBirthComponents()`. Read permission is private: a refused type returns no samples.
+/// Health does not reveal read authorization. A refused type returns no samples.
 final class HealthKitReader: HealthReading {
     private lazy var store = HKHealthStore()
 
@@ -15,15 +13,21 @@ final class HealthKitReader: HealthReading {
         HKHealthStore.isHealthDataAvailable()
     }
 
+    /// Every permission requested here has an explanation in Options.
     static var readTypes: Set<HKObjectType> {
-        var types: Set<HKObjectType> = [HKObjectType.workoutType(), HKCategoryType(.sleepAnalysis)]
-        for identifier: HKQuantityTypeIdentifier in [.heartRate, .restingHeartRate, .heartRateVariabilitySDNN,
-                                                     .vo2Max, .activeEnergyBurned, .stepCount, .bodyMass,
-                                                     .height] {
-            types.insert(HKQuantityType(identifier))
-        }
-        types.insert(HKCharacteristicType(.dateOfBirth))
-        return types
+        Set(HealthReadType.allCases.map { type -> HKObjectType in
+            switch type {
+            case .restingHeartRate: HKQuantityType(.restingHeartRate)
+            case .heartRateVariability: HKQuantityType(.heartRateVariabilitySDNN)
+            case .vo2Max: HKQuantityType(.vo2Max)
+            case .workouts: HKObjectType.workoutType()
+            case .activeEnergy: HKQuantityType(.activeEnergyBurned)
+            case .steps: HKQuantityType(.stepCount)
+            case .sleep: HKCategoryType(.sleepAnalysis)
+            case .weight: HKQuantityType(.bodyMass)
+            case .height: HKQuantityType(.height)
+            }
+        })
     }
 
     func requestAccess() async {
@@ -75,8 +79,9 @@ final class HealthKitReader: HealthReading {
             .vo2Max,
             unit: HKUnit(from: "ml/kg*min"),
             from: ninetyDaysAgo,
-            to: now
-        ).last?.value
+            to: now,
+            latestOnly: true
+        ).first?.value
 
         health.workoutsYesterday = try await workouts(endingFrom: yesterday, to: today)
         let energy = try await dailySums(
@@ -98,22 +103,21 @@ final class HealthKitReader: HealthReading {
         let asleep = try await sleepIntervals(from: nightStart, to: nightEnd)
         health.sleepLastNight = asleep.isEmpty ? nil : HealthCoach.asleep(asleep)
 
-        if let birth = try? store.dateOfBirthComponents(), let birthDate = calendar.date(from: birth) {
-            health.age = calendar.dateComponents([.year], from: birthDate, to: now).year
-        }
         let tenYearsAgo = calendar.date(byAdding: .year, value: -10, to: today) ?? today
         health.weight = try await samples(
             .bodyMass,
             unit: .gramUnit(with: .kilo),
             from: tenYearsAgo,
-            to: now
-        ).last?.value
+            to: now,
+            latestOnly: true
+        ).first?.value
         health.height = try await samples(
             .height,
             unit: .meter(),
             from: tenYearsAgo,
-            to: now
-        ).last?.value
+            to: now,
+            latestOnly: true
+        ).first?.value
         return health
     }
 
@@ -141,13 +145,15 @@ final class HealthKitReader: HealthReading {
         _ identifier: HKQuantityTypeIdentifier,
         unit: HKUnit,
         from start: Date,
-        to end: Date
+        to end: Date,
+        latestOnly: Bool = false
     ) async throws -> [(date: Date, value: Double)] {
         let type = HKQuantityType(identifier)
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end)
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.quantitySample(type: type, predicate: predicate)],
-            sortDescriptors: [SortDescriptor(\.endDate, order: .forward)]
+            sortDescriptors: [SortDescriptor(\.endDate, order: latestOnly ? .reverse : .forward)],
+            limit: latestOnly ? 1 : nil
         )
         let results = try await descriptor.result(for: store)
         return results.map { ($0.endDate, $0.quantity.doubleValue(for: unit)) }
