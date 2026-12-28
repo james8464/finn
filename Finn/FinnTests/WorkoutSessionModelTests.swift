@@ -288,7 +288,8 @@ struct WorkoutSessionModelTests {
         #expect(model.frameCount == 0)
     }
 
-    @Test func rejectedTrackingClearsProvisionalCoachingAndResultCount() async throws {
+    @Test(arguments: [true, false])
+    func losingTheAthleteWithdrawsCoaching(resumesSet: Bool) async throws {
         let source = TestPoseSource()
         let model = WorkoutSessionModel(source: source)
         await model.startPreview()
@@ -305,8 +306,28 @@ struct WorkoutSessionModelTests {
             source.emit(PoseFrame(time: last.time + Double(index) / 10, subjectCount: 2, joints: last.joints))
         }
         try await waitUntil { model.livePose?.time == last.time + 4 }
+        #expect(!model.athleteInView)
         #expect(model.liveCoachMessage == nil)
         #expect(model.liveCaption == nil)
+
+        // A bystander after a completed set falls outside its measured window.
+        if !resumesSet {
+            await model.endSet()
+            guard case .measured(let analysis, _) = model.result else {
+                Issue.record("The six clear reps must still count")
+                return
+            }
+            #expect(analysis.reps.count == 6)
+            #expect(model.liveRepCount == 6)
+            return
+        }
+
+        // The same interruption between two bouts makes the whole set ambiguous.
+        let more = trace(reps: 2).dropFirst().map { $0.retimed(to: last.time + 4 + $0.time) }
+        for frame in more { source.emit(frame) }
+        try await waitUntil { model.livePose?.time == more.last?.time }
+        #expect(model.athleteInView)
+        #expect(model.liveCoachMessage == nil)
         await model.endSet()
         guard case .insufficientView = model.result else {
             Issue.record("An ambiguous set must request a retake")

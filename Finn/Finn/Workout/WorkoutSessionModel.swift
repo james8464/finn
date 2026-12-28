@@ -447,7 +447,7 @@ final class WorkoutSessionModel {
                     case .framing, .countdown, .capturing: self.livePose = frame
                     default: self.livePose = nil
                     }
-                    let inView = !(self.livePose?.joints.isEmpty ?? true)
+                    let inView = self.livePose != nil && frame.athleteVisible && !frame.joints.isEmpty
                     if self.athleteInView != inView { self.athleteInView = inView }
                     if self.stage == .framing {
                         self.previewFrames.append(frame)
@@ -858,15 +858,8 @@ final class WorkoutSessionModel {
     @ObservationIgnored private var livePersonalisationContext = LiveCoachContext()
 
     private func followLiveSet() {
-        let previouslyAccepted = liveMonitor?.analysisAccepted == true
         guard let events = liveMonitor?.update(with: frames), let monitor = liveMonitor else {
             return
-        }
-        if previouslyAccepted && !monitor.analysisAccepted {
-            // Withdraw the last cue, including any personalization still in flight.
-            personalisedLiveCoach.reset()
-            liveCaption = nil
-            liveCoachMessage = nil
         }
         let definition = monitor.definition
         if let event = LiveSetEvent.coachingEvent(in: events) {
@@ -895,6 +888,13 @@ final class WorkoutSessionModel {
                 }
                 self.liveCoachMessage = line
             }
+        }
+        // The last clear reps can still count after someone leaves the frame. Don't
+        // keep coaching if the athlete disappears or the current analysis is rejected.
+        if (!athleteInView || !monitor.analysisAccepted) && (liveCaption != nil || liveCoachMessage != nil) {
+            personalisedLiveCoach.cancelPending()
+            liveCaption = nil
+            liveCoachMessage = nil
         }
         if let phrase = LiveSetEvent.phrase(for: events, definition: definition) {
             say(phrase)
