@@ -306,6 +306,10 @@ final class WorkoutFlowUITests: XCTestCase {
                     .firstMatch
                 app.reveal(text)
                 XCTAssertTrue(text.exists, "Missing privacy disclosure: \(sentence)")
+                if sentence == "Finn reads Health only" {
+                    XCTAssertTrue(text.label.contains("import sex, height and weight"))
+                    XCTAssertTrue(text.label.contains("Use my Health data"))
+                }
             }
             for _ in 0 ..< 8 where !disclosure.isHittable {
                 app.swipeDown()
@@ -379,6 +383,10 @@ final class WorkoutFlowUITests: XCTestCase {
         app.openWorkoutTab()
         app.openFromHome("History")
         app.buttons["Delete all local data"].tap()
+        let reminder = app.alerts.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "last free workout date")
+        ).firstMatch
+        XCTAssertTrue(reminder.waitForExistence(timeout: 5))
         app.buttons["Delete all data"].tap()
         app.openFromHome("History")
         XCTAssertTrue(app.staticTexts["No saved sessions yet."].waitForExistence(timeout: 5))
@@ -400,8 +408,15 @@ final class WorkoutFlowUITests: XCTestCase {
         XCTAssertTrue(stop.waitForExistence(timeout: 6))
         XCTAssertTrue(app.staticTexts["Analyzing live"].exists)
         XCTAssertFalse(app.staticTexts["Recording"].exists)
+        // The fifth rep adds a multiline cue. During that transition the audit can compare
+        // the empty slot with the new label. Check the final count and audit the visible cue.
+        let six = app.descendants(matching: .any).matching(identifier: "capture.liveReps")
+            .matching(NSPredicate(format: "value == %@", "6")).firstMatch
+        XCTAssertTrue(six.waitForExistence(timeout: 30))
+        let cue = app.staticTexts["capture.liveCaption"].firstMatch
+        XCTAssertTrue(cue.waitForExistence(timeout: 5))
+        XCTAssertFalse(cue.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         try audit(app, at: "capture")
-        Thread.sleep(forTimeInterval: 4)
         stop.tap()
         XCTAssertTrue(app.staticTexts["Set reviewed"].waitForExistence(timeout: 5))
         try audit(app, at: "result")

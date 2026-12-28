@@ -1,3 +1,3 @@
 # Finn App Store listing copy
 
-Superseded on 15 October 2026 by [`app-store-fiche.md`](app-store-fiche.md), which holds the current English and French texts, the review notes, the age rating answers and the export compliance answer for the `ai.mwm.build.challenge.team.08` build. This file stays so that older links keep working.
+Use the [Finn 1.0 release worksheet](store-1.0.md) for the current English and French listings, App Review notes and pre-upload checks. [The October listing](app-store-fiche.md) describes an earlier build.

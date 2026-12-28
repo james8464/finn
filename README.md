@@ -90,7 +90,7 @@ Before the phone connects, the Watch uses its own language. The companion mirror
 
 ### Apple Health
 
-Optional workout saving and optional personalization are implemented in code. Personalization may read heart rate, activity, sleep, and body measurements after permission. HealthKit permission, workout appearance in Fitness, and personalized advice still need physical-device checks. Camera use does not require Health access.
+During onboarding, Connect Apple Health can fill in sex, height and weight. Finn keeps available details in the local profile when you finish setup. You can edit them or enter them yourself. Importing these details leaves workout saving and Health personalization off unless you enable them separately. Personalization may read heart rate, activity, sleep, and body measurements after permission. HealthKit permission, workout appearance in Fitness, and personalized advice still need physical-device checks. Camera use does not require Health access. Deleting local data clears your saved profile and keeps the date of your last free workout for the 14-day limit. Workouts saved to Health remain there.
 
 ### Siri and Shortcuts
 

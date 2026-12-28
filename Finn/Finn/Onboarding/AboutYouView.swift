@@ -10,8 +10,7 @@ struct AboutYouView: View {
     let finish: () -> Void
 
     @State private var editing: BodyValue?
-    /// true once Apple Health gave at least one value
-    @State private var importedFromHealth = false
+    @State private var healthImport: HealthProfileImport.Status = .idle
     @FocusState private var injuriesFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -113,24 +112,31 @@ struct AboutYouView: View {
         .padding(.bottom, 16)
     }
 
-    /// Connect Apple Health, or once values came back, the connected state
+    private var healthImportNote: LocalizedStringKey {
+        switch healthImport {
+        case .idle, .reading: "Import sex, height and weight, or enter them below."
+        case .imported: "Sex, height and weight imported. You can edit them."
+        case .empty: "No details were imported. You can enter them below."
+        }
+    }
+
     private var health: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button { Task { await importFromHealth() } } label: {
-                Text(importedFromHealth ? "Apple Health connected" : "Connect Apple Health")
+                Text(healthImport == .imported ? "Apple Health connected" : "Connect Apple Health")
                     .font(.headline)
-                    .foregroundStyle(importedFromHealth ? Color.primary : HomeStyle.onAccent)
+                    .foregroundStyle(healthImport == .imported ? Color.primary : HomeStyle.onAccent)
                     .padding(.horizontal, 20)
                     .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                    .background(importedFromHealth ? HomeStyle.card : HomeStyle.filledAccent, in: Capsule())
+                    .background(healthImport == .imported ? HomeStyle.card : HomeStyle.filledAccent, in: Capsule())
                     .contentShape(Capsule())
             }
-            .accessibilityHint(importedFromHealth ? "Imports sex, height and weight again" : "")
+            .disabled(healthImport == .reading)
+            .accessibilityHint(healthImport == .imported ? "Imports sex, height and weight again" : "")
             .accessibilityIdentifier("aboutYou.health")
             VStack(alignment: .leading, spacing: 4) {
-                Text(importedFromHealth ? "Sex, height and weight imported. You can edit them."
-                    : "Import sex, height and weight, or enter them below.")
-                if importedFromHealth && !profile.aboutYouIsComplete {
+                Text(healthImportNote)
+                if healthImport == .imported && !profile.aboutYouIsComplete {
                     Text("Your training details still need your input.")
                 }
             }
@@ -354,19 +360,11 @@ struct AboutYouView: View {
         : (30 ... 200).map { Measurement(value: Double($0), unit: .kilograms) }
 
     private func importFromHealth() async {
+        guard healthImport != .reading else { return }
+        healthImport = .reading
         let values = await HealthProfileImport.read()
         withAnimation(reduceMotion ? nil : HomeStyle.spring) {
-            if let sex = values.sex {
-                profile.sex = sex
-            }
-            if let height = values.heightCentimeters {
-                profile.heightCentimeters = height
-            }
-            if let weight = values.weightKilograms {
-                profile.weightKilograms = weight
-            }
-            importedFromHealth = importedFromHealth || values.sex != nil
-                || values.heightCentimeters != nil || values.weightKilograms != nil
+            healthImport = values.apply(to: &profile)
         }
     }
 }
@@ -425,10 +423,23 @@ private struct BodyValueSheet<UnitType: Dimension>: View {
 /// sex, height and weight, read once from Apple Health when the person asks. Only the values
 /// copied into the answers are kept
 enum HealthProfileImport {
+    nonisolated enum Status: Equatable {
+        case idle, reading, imported, empty
+    }
+
     struct Values {
         var sex: BodySex?
         var heightCentimeters: Int?
         var weightKilograms: Double?
+
+        /// Unavailable values leave typed answers alone. Health does not disclose read refusals.
+        func apply(to profile: inout OnboardingProfile) -> Status {
+            guard sex != nil || heightCentimeters != nil || weightKilograms != nil else { return .empty }
+            if let sex { profile.sex = sex }
+            if let heightCentimeters { profile.heightCentimeters = heightCentimeters }
+            if let weightKilograms { profile.weightKilograms = weightKilograms }
+            return .imported
+        }
     }
 
     static var isAvailable: Bool {

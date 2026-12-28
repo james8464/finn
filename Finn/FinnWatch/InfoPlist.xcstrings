@@ -55,32 +55,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Finn reads your heart rate during a set only after you enable Personalize with Health. It stays on your devices."
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Finn reads your heart rate during a set, only after you turn on Personalise with Health on your iPhone, to show it on your wrist and on your iPhone. It stays on your devices."
-          }
-        },
-        "en-US" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Finn reads your heart rate during a set, only after you turn on Personalize with Health on your iPhone, to show it on your wrist and on your iPhone. It stays on your devices."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Finn lee tu frecuencia cardíaca durante una serie, solo después de activar Personalizar con Salud en tu iPhone, para mostrarla en tu muñeca y en tu iPhone. Se mantiene en tus dispositivos."
+            "state" : "translated",
+            "value" : "Finn on Apple Watch uses a temporary workout for pacing taps. It does not ask to read your Health data."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Finn lit ta fréquence cardiaque pendant une série, seulement si tu as activé Personnaliser avec Santé sur ton iPhone, pour l’afficher à ton poignet et sur ton iPhone. Elle reste sur tes appareils."
+            "state" : "translated",
+            "value" : "Sur l’Apple Watch, Finn lance un entraînement temporaire pour rythmer tes mouvements par des vibrations. Finn ne demande pas à lire tes données de Santé."
           }
         }
       }
@@ -91,32 +73,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Rhythm starts a temporary Watch workout so pacing taps can continue with your wrist down. Finn discards this workout; your iPhone controls Fitness saving."
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Finn runs a strength workout on your watch while the iPhone camera is open, to read your heart rate. It does not keep that workout: your iPhone saves the session to Fitness only if you asked it to."
-          }
-        },
-        "en-US" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Finn runs a strength workout on your watch while the iPhone camera is open, to read your heart rate. It does not keep that workout: your iPhone saves the session to Fitness only if you asked it to."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Finn ejecuta un entrenamiento de fuerza en tu reloj mientras la cámara del iPhone está abierta, para leer tu frecuencia cardíaca. No guarda ese entrenamiento: tu iPhone guarda la sesión en Fitness solo si se lo pediste."
+            "state" : "translated",
+            "value" : "Rhythm starts a temporary workout to keep pacing taps going with your wrist down. Finn discards that workout. You control saving to Fitness on your iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Finn lance un entraînement de renforcement sur ta montre pendant que la caméra de l’iPhone est ouverte, pour lire ta fréquence cardiaque. Il ne garde pas cet entraînement : ton iPhone enregistre la séance dans Forme seulement si tu l’as demandé."
+            "state" : "translated",
+            "value" : "Rythme lance un entraînement temporaire pour que les vibrations continuent quand tu baisses le poignet. Finn le supprime ensuite. Tu gères l’enregistrement dans Forme sur ton iPhone."
           }
         }
       }

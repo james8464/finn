@@ -1,9 +1,11 @@
-# Finn support
+# Finn support · October 2026 archive
+
+> Historical copy only. Use the [current support source](../../site/support.html) and [release worksheet](store-1.0.md). See [publication status](public-pages.md) before using the public URL.
 
 **Published URL:** https://james8464.github.io/finn/support.html
 
 - **Public contact:** jamesdurup@icloud.com
-- **Current iPhone build:** iOS 27 or later, with an optional Apple Watch app (watchOS 10 or later). Six exercises: bodyweight squat, push-up, static lunge and stiff-leg deadlift from the side; pull-ups and bar muscle-ups from the side, the front or the back.
+- **October iPhone build:** iOS 27 or later, with an optional Apple Watch app (watchOS 10 or later). Six exercises: bodyweight squat, push-up, static lunge and stiff-leg deadlift from the side; pull-ups and bar muscle-ups from the side, the front or the back.
 
 ## Set up a set
 

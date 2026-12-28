@@ -45,11 +45,24 @@ for bundle, defaults, clock in [
         raise SystemExit(f"{bundle.name} lacks elapsed time reason")
     if manifest["NSPrivacyTracking"] or manifest["NSPrivacyCollectedDataTypes"]:
         raise SystemExit(f"Review privacy disclosures for {bundle.name}")
-with (app / "Info.plist").open("rb") as file:
-    info = plistlib.load(file)
-for key in ("NSCameraUsageDescription", "NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription"):
-    if not info.get(key, "").strip():
-        raise SystemExit(f"Missing {key}")
+health = ("NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription")
+for bundle, required in [
+    (app, ("NSCameraUsageDescription", *health)),
+    (app / "Watch/FinnWatch.app", health),
+]:
+    with (bundle / "Info.plist").open("rb") as file:
+        info = plistlib.load(file)
+    for key in required:
+        if not info.get(key, "").strip():
+            raise SystemExit(f"{bundle.name} lacks {key}")
+    for language in ("en", "fr"):
+        path = bundle / f"{language}.lproj/InfoPlist.strings"
+        # The English source may be compiled directly into Info.plist.
+        strings = plistlib.loads(path.read_bytes()) if path.exists() else {}
+        for key in required:
+            default = info[key] if language == "en" else ""
+            if not strings.get(key, default).strip():
+                raise SystemExit(f"{bundle.name} lacks {key} in {language}")
 PYTHON
 
 # save workouts to Apple Fitness: HealthKit crashes the app on a permission request without the

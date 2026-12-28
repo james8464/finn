@@ -11,19 +11,21 @@ App Store Connect > Finn > App Privacy:
 
 Export compliance, asked when you attach the build: the project declares `ITSAppUsesNonExemptEncryption = NO` for the app, watch and widget targets. Verify the exact signed archive and answer App Store Connect's export question from that build. Finn does not add its own encryption. The backend reliability update uses the on-device Coach model and does not request Private Cloud Compute.
 
-Why the label stays Data Not Collected, feature by feature:
+### Data flows in the release candidate
 
 | Feature | Leaves the iPhone? | Label |
 | --- | --- | --- |
 | Camera, pose points, rep count | No; processed in memory on the device | not collected |
-| Set summaries, patterns, earned Awards, first-launch choices, coach conversation | No; held in local app storage or memory, removable with Delete all local data | not collected |
-| Health reading (Personalize with Health) and Health writing (Save workouts to Apple Fitness) | No; HealthKit store on the same iPhone, Finn never reads it back for itself | not collected; the Health & Fitness data type stays unselected |
+| Sessions, Awards, plans, profile and Coach conversation | Local storage on the iPhone. Setup can include a name, training location, equipment and past injury notes. Delete all local data clears these records. | not collected |
+| Connect Apple Health during setup | With permission, Finn can import biological sex, height and weight. Finishing setup saves the reviewed fields in local profile preferences. Revoking access does not erase the saved profile. | not collected |
+| Personalize with Health | Readings inform advice and workout suggestions on the iPhone. A saved plan can include adjusted targets and a note about recovery. Raw readings are excluded from set summaries. | not collected |
+| Save workouts to Apple Fitness | Finn writes finished workouts to Health on the iPhone. The user controls Health storage and sync. | not collected |
 | Spoken reps | No microphone, no recording | nothing to declare |
-| Apple Watch mirror | iPhone to paired watch over Apple's Watch Connectivity, nothing to a server | not collected |
+| Apple Watch mirror and Rhythm | Watch Connectivity sends set status and cues to the paired watch. Rhythm can start a temporary workout and discards it when the set ends. | not collected |
 | Reword comparison | On-device Foundation Models only | not collected |
 | Coach (backend reliability update) | No; on-device Foundation Models can generate replies and workout suggestions using training context. The conversation is stored locally | not collected; no Coach request goes to a server in this build |
 
-The app declares private defaults (CA92.1), shared defaults for the widget (1C8F.1) and elapsed time (35F9.1). The Watch declares private defaults and elapsed time. The widget declares shared defaults. All three declare no tracking or collection. Check the built resources with `verify-archive.sh` and confirm the App Group matches the provisioning profiles. StoreKit handles payments. Finn stores the last free workout date locally and checks current entitlements.
+The app declares private defaults (CA92.1), shared defaults for the widget (1C8F.1) and elapsed time (35F9.1). The Watch declares private defaults and elapsed time. The widget declares shared defaults. All three declare no tracking or collection. Check the built resources with `verify-archive.sh` and confirm the App Group matches the provisioning profiles. StoreKit handles payments. Finn checks current entitlements. It keeps the last free workout date locally even after Delete all local data to enforce the 14-day interval.
 
 ### Coach: what the team must do before the server model can select sets
 
@@ -31,7 +33,9 @@ The backend reliability update deliberately excludes Private Cloud Compute from 
 
 The explicit Claude demo option remains Debug-only. It is outside the release policy and sends requests to Anthropic only when configured with a key. Check its absence in the final Release archive before publishing these answers.
 
-## Source audit of 13 October (still valid for the archive of 15 October)
+## Historical source audit · October 2026
+
+This section records the October build. Use the release candidate data flows above and the final checks below for the next upload.
 
 ### Proposed App Store Connect selection
 
@@ -60,11 +64,11 @@ Apple separately requires every HealthKit app to have a privacy policy, not to u
 
 Local Application Support data may enter an iPhone backup if the person enables backup. Finn neither operates nor accesses that backup; the [privacy policy draft](privacy-policy.md) explains this. Apple's App Privacy guidance says developers are not responsible for disclosing data collected by Apple itself. Confirm this treatment against the final Apple account configuration before publishing the label.
 
-### Required final checks
+## Required final checks
 
 1. Inspect the exact signed 1.0 upload for added SDKs, network calls, analytics, crash reporting, remote model use, or changed storage. Change the answer if any developer or third-party partner gains off-device access to fitness, camera, usage, or diagnostic data.
 2. Verify normal and offline physical-iPhone behavior, including the optional Foundation Models fallback. A simulator source audit does not prove physical-device network behavior.
-3. The [public HTTPS privacy-policy URL](https://james8464.github.io/finn/privacy.html), publisher name (James Durup), and support contact (jamesdurup@icloud.com) were verified on 11 October. Recheck before entering the URL in App Store Connect. Apple requires a privacy policy URL for iOS even when the app selects “Data Not Collected.” See [Manage App Privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/).
+3. Confirm that the [updated disclosures](public-pages.md) are live and match the signed app, including the separate setup import, Health personalization, subscription and deletion behavior. The [public HTTPS privacy-policy URL](https://james8464.github.io/finn/privacy.html), publisher name (James Durup), and support contact (jamesdurup@icloud.com) were verified on 11 October. Recheck before entering the URL in App Store Connect. Apple requires a privacy policy URL for iOS even when the app selects “Data Not Collected.” See [Manage App Privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/).
 4. Have the authorized App Store Connect role review the product-page preview and publish the answers only after the uploaded build matches this audit. Record the actual published state in [the submission log](app-store-submission.md).
 
 Separately consented research recordings for product validation are outside the app's 1.0 data flow and must follow the [validation protocol](../validation/squat-v1-protocol.md). If Finn later uploads clips, syncs history, adds support messaging, or adds analytics, re-audit and update the App Privacy answers before release.
