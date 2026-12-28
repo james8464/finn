@@ -151,9 +151,11 @@ final class LivePersonalisedCoach {
         if case .repCounted = event {
             return
         }
+        // Nothing to rank. Save the model slot for the next genuine choice.
+        guard choices.count > 1 else { return }
         let instant = now()
-        guard selector.available,
-              lastModelRequest.map({ instant - $0 >= minimumModelInterval }) ?? true else { return }
+        guard lastModelRequest.map({ instant - $0 >= minimumModelInterval }) ?? true,
+              selector.available else { return }
         lastModelRequest = instant
         task = Task { @MainActor [weak self, selector, generation] in
             let index = await generation.response(timeout: .seconds(2)) {

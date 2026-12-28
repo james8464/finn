@@ -159,36 +159,34 @@ enum FoundationModelsCoachPrompt {
     /// end with Finn. The app's fixed greeting is left out: the model did not write it, and
     /// rereading its set summary made replies circle back to it
     private static func turns(_ history: [CoachMessage], maximumCharacters: Int) -> [CoachMessage] {
-        var merged: [CoachMessage] = []
-        for message in history where message.role == .person || message.engine != nil {
-            let text = String(message.text.prefix(messageCharacters))
-            if let last = merged.last, last.role == message.role {
-                merged[merged.count - 1] = CoachMessage(
-                    id: last.id, role: last.role, text: last.text + "\n" + text, engine: last.engine, sentAt: last.sentAt
-                )
-            } else {
-                merged.append(CoachMessage(
-                    id: message.id, role: message.role, text: text, engine: message.engine, sentAt: message.sentAt
-                ))
-            }
-        }
-        // a question left unanswered is asked again now
-        if merged.last?.role == .person {
-            merged.removeLast()
-        }
+        // Walk backwards so we never copy or merge text older than the model's window.
         var remaining = maximumCharacters
         var kept: [CoachMessage] = []
-        for message in merged.reversed() {
-            guard message.text.count <= remaining else {
+        for message in history.reversed() where message.role == .person || message.engine != nil {
+            // A question left unanswered is asked again now.
+            if kept.isEmpty && message.role == .person { continue }
+            // Resume after a local safety response, even if the app language has changed.
+            if message.role == .person, kept.last?.engine == .fallback,
+               CoachFallback.reportsPainOrInjury(message.text) { break }
+            var text = String(message.text.prefix(messageCharacters))
+            let joinsLast = kept.last?.role == message.role
+            let cost = text.count + (joinsLast ? 1 : 0)
+            guard cost <= remaining else {
+                // Never keep part of a run of consecutive messages from one speaker.
+                if joinsLast { kept.removeLast() }
                 break
             }
-            kept.append(message)
-            remaining -= message.text.count
+            remaining -= cost
+            if joinsLast {
+                text += "\n" + kept.removeLast().text
+            }
+            kept.append(CoachMessage(
+                id: message.id, role: message.role, text: text, engine: message.engine, sentAt: message.sentAt
+            ))
         }
-        kept.reverse()
-        if kept.first?.role == .coach {
-            kept.removeFirst()
+        if kept.last?.role == .coach {
+            kept.removeLast()
         }
-        return kept
+        return kept.reversed()
     }
 }

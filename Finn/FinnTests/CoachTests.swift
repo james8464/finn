@@ -570,6 +570,40 @@ struct CoachTests {
                                                  language: .english).instructions.hasSuffix("Saved sets: no saved sets yet."))
     }
 
+    @Test func explicitPainGetsALocalReplyAndStaysOutOfLaterPrompts() async {
+        let engine = StubCoachEngine(output: "Unused")
+        let context = CoachContext.make(history: history())
+        for (language, message) in [
+            (CoachLanguage.english, "My knee hurts. Should I keep squatting?"),
+            (.english, "I injured my left wrist. Can I do push-ups?"),
+            (.english, "I feel pain in my back during deadlifts."),
+            (.french, "J’ai mal à l’épaule, je continue ?"),
+            (.french, "Mes genoux me font mal après ma dernière série."),
+            (.french, "Je me suis blessé pendant mes squats.")
+        ] {
+            let responder = CoachResponder(selector: CoachEngineSelector(engines: [engine]), language: language)
+            var drafts: [String] = []
+            let answer = await responder.answer(message, context: context, history: []) { drafts.append($0) }
+            #expect(answer.engine == .fallback)
+            #expect(answer.text == CoachFallback.painNotice)
+            #expect(drafts.isEmpty)
+            let prompt = FoundationModelsCoachPrompt.make(
+                question: "Next?", context: context,
+                history: [CoachMessage(role: .person, text: message), answer,
+                          CoachMessage(role: .person, text: "Hello"),
+                          CoachMessage(role: .coach, text: "Hi", engine: .onDevice)],
+                language: language
+            )
+            #expect(prompt.turns.map(\.text) == ["Hello", "Hi"])
+        }
+        #expect(engine.calls == 0)
+        for message in ["What do I do with my knees?", "How do I prevent injuries?",
+                        "No pain today.", "My feelings were hurt.", "Du pain avant ma séance ?",
+                        "Comment placer mes épaules ?", "Je n’ai pas mal.", "Comment éviter une blessure ?"] {
+            #expect(!CoachFallback.reportsPainOrInjury(message))
+        }
+    }
+
     @Test func acknowledgementsNeverStreamInventedSets() async {
         for (language, message, claim) in [(CoachLanguage.english, "OK!", "You did twelve reps."),
                                            (.french, "Ça va bien", "Tu as enregistré le set 1 avec 12 répétitions.")] {
@@ -621,6 +655,30 @@ struct CoachTests {
         #expect(prompt.turns.map(\.role) == [.person, .coach])
         #expect(prompt.turns.map(\.text) == ["First\nand more", "Answer"])
         #expect(prompt.transcript.count == 3)
+    }
+
+    @Test func promptBudgetNeverSplitsConsecutiveMessages() {
+        let first = CoachMessage(role: .person, text: "Ça")
+        let turns = [
+            first,
+            CoachMessage(role: .person, text: "va"),
+            CoachMessage(role: .coach, text: "Oui", engine: .onDevice),
+            CoachMessage(role: .person, text: "Et toi?"),
+            CoachMessage(role: .coach, text: "Bien.", engine: .onDevice),
+            CoachMessage(role: .person, text: "Sans réponse")
+        ]
+        func prompt(_ limit: Int) -> CoachPrompt {
+            FoundationModelsCoachPrompt.make(
+                question: "Alors?", context: CoachContext(facts: []), history: turns,
+                language: .french, maximumCharacters: limit
+            )
+        }
+        let full = prompt(18_000)
+        let exact = full.instructions.count + full.question.count + "Ça\nvaOuiEt toi?Bien.".count
+        #expect(prompt(exact).turns.map(\.text) == ["Ça\nva", "Oui", "Et toi?", "Bien."])
+        #expect(prompt(exact).turns.first?.id == first.id)
+        #expect(prompt(exact - 1).turns.map(\.text) == ["Et toi?", "Bien."])
+        #expect(prompt(0).turns.isEmpty)
     }
 
     /// a conversation longer than the window drops its oldest messages, never the newest
@@ -896,6 +954,27 @@ struct CoachTests {
         await request.value
         #expect(conversation.messages.count == 2)
         #expect(!conversation.isAnswering)
+    }
+
+    @Test func stoppingAStreamKeepsTheSameBoundedHistoryAfterRelaunch() async throws {
+        let suite = "CoachTranscript-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = CoachTranscriptStore(defaults: defaults)
+        store.save((0 ..< CoachTranscriptStore.maximumTurns).map {
+            CoachMessage(role: .person, text: "Message \($0)")
+        })
+        let engine = StreamingCoachEngine(parts: ["Partial answer"], hangsAfterParts: true)
+        let responder = CoachResponder(selector: CoachEngineSelector(engines: [engine]), language: .english)
+        let conversation = CoachConversation(history: [], responder: responder, transcript: store)
+        let greeting = conversation.messages.first
+        let request = Task { await conversation.send("Can we talk?") }
+        engine.onEachPart = { request.cancel() }
+        await request.value
+        #expect(conversation.messages.first == greeting)
+        #expect(conversation.messages.last?.text == "Partial answer")
+        #expect(conversation.messages.count == CoachConversation.maximumMessages)
+        #expect(Array(conversation.messages.dropFirst()) == CoachTranscriptStore(defaults: defaults).turns)
     }
 
     @Test func aTimedOutUncooperativeModelCannotStartOverlappingInference() async {

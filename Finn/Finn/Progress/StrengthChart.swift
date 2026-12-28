@@ -20,7 +20,8 @@ struct StrengthChart: View {
     var collapsed = false
 
     var body: some View {
-        Chart(Array(bars.enumerated()), id: \.element.id) { index, bar in
+        let visibleLabels = labelled
+        Chart(bars.enumerated(), id: \.element.id) { index, bar in
             let stands = !collapsed && index < revealed
             BarMark(
                 x: .value("Workout", bar.id),
@@ -40,7 +41,7 @@ struct StrengthChart: View {
                 AxisValueLabel {
                     // a categorical axis labels every bar, so only some get a date
                     if
-                        let id = value.as(String.self), labelled.contains(id),
+                        let id = value.as(String.self), visibleLabels.contains(id),
                         let bar = bars.first(where: { $0.id == id }) {
                         Text(bar.date, format: .dateTime.month(.abbreviated).day())
                     }

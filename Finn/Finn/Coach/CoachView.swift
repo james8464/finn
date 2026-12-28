@@ -122,17 +122,19 @@ struct CoachView: View {
                     analysisCard.padding(.bottom, 4)
                     // like a messaging app: the day above its first message, a thin line after
                     // a pause, the time on each message
-                    let turns = Array(conversation.messages.dropFirst())
-                    let indexed = Array(turns.enumerated())
+                    // Keep slices of the stored messages as drafts stream in. The greeting at
+                    // index zero means each turn's offset is its predecessor's array index.
+                    let messages = conversation.messages
+                    let indexed = messages.dropFirst().enumerated()
                     ForEach(indexed.dropLast(2), id: \.element.id) { index, message in
-                        transcriptRow(message, after: index > 0 ? turns[index - 1] : nil)
+                        transcriptRow(message, after: index > 0 ? messages[index] : nil)
                     }
                     // Keep the last question accessible when a long reply fills the viewport.
                     // Earlier history can still scroll out of the lazy stack.
-                    if !turns.isEmpty {
+                    if !indexed.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             ForEach(indexed.suffix(2), id: \.element.id) { index, message in
-                                transcriptRow(message, after: index > 0 ? turns[index - 1] : nil)
+                                transcriptRow(message, after: index > 0 ? messages[index] : nil)
                             }
                         }
                     }
@@ -323,7 +325,7 @@ struct CoachView: View {
 
     /// the prompts stay until the person asks their first question
     private var showsPrompts: Bool {
-        !conversation.suggestedQuestions.isEmpty && !conversation.messages.contains { $0.role == .person }
+        !conversation.messages.contains { $0.role == .person } && !conversation.suggestedQuestions.isEmpty
     }
 
     /// questions to tap, on glass, sent like typed ones. The row scrolls when they don't fit
@@ -347,26 +349,6 @@ struct CoachView: View {
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
         .disabled(conversation.isAnswering)
-        .accessibilityIdentifier("coach.suggestions")
-    }
-
-    private var suggestions: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(conversation.suggestedQuestions, id: \.self) { question in
-                Button {
-                    _ = send(question)
-                } label: {
-                    Text(question)
-                        .font(.subheadline)
-                        .frame(minHeight: 44, alignment: .leading)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .background(HomeStyle.card, in: RoundedRectangle(cornerRadius: 14))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.top, 4)
         .accessibilityIdentifier("coach.suggestions")
     }
 

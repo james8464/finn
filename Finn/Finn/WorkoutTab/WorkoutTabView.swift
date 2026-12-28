@@ -124,7 +124,7 @@ struct WorkoutTabView: View {
 
     /// the sessions before the next workout, newest first
     private var previousWorkouts: some View {
-        VStack(alignment: .leading, spacing: DashboardStyle.cardSpacing) {
+        LazyVStack(alignment: .leading, spacing: DashboardStyle.cardSpacing) {
             Text("Previous workouts")
                 .font(.title3.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)

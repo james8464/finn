@@ -177,6 +177,9 @@ final class CoachResponder {
         history: [CoachMessage],
         onPartial: @escaping @MainActor (String) -> Void = { _ in }
     ) async -> CoachMessage {
+        if CoachFallback.reportsPainOrInjury(question) {
+            return CoachMessage(role: .coach, text: CoachFallback.painNotice, engine: .fallback)
+        }
         guard !Task.isCancelled else {
             return unavailableAnswer(to: question, context: context)
         }
@@ -248,7 +251,7 @@ final class CoachResponder {
         guard !reply.isEmpty, !reply.contains(where: { $0.isNumber }) else { return false }
         let claims = #"\b(sets?|séries?|reps?|répétitions?|repetitions?)\b"#
         guard reply.range(of: claims, options: .regularExpression) == nil else { return false }
-        let prior = history.filter { $0.role == .coach && $0.engine != nil }
+        let prior = history.lazy.filter { $0.role == .coach && $0.engine != nil }
         guard !prior.isEmpty else { return true }
         let greeting = #"^(hey|hi|hello|salut|bonjour|coucou)\b"#
         guard reply.range(of: greeting, options: .regularExpression) == nil else { return false }

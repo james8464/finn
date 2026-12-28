@@ -139,6 +139,21 @@ struct BadgeRulesTests {
         #expect(!kinds(badges).contains(.repRecord(.pushUp)))
     }
 
+    @Test func overlappingSessionsPreserveTheFirstValidPairAndTheThirdDay() {
+        let first = UUID(), second = UUID()
+        let winner = set(reps: 6, range: 0.5, at: 2 * day, session: second)
+        let sessions = history([
+            set(reps: 6, range: 0.4, at: 0, session: first),
+            set(reps: 6, range: 0.4, at: day, session: second),
+            set(reps: 6, range: 0.7, at: day + 60, session: second, partlyVisible: true),
+            winner,
+            set(reps: 6, range: 0.6, at: 2 * day + 60, session: first)
+        ])
+        let awards = BadgeRules.evaluate(history: sessions)
+        #expect(awards.first { $0.kind == .longerRange(.bodyweightSquat) }?.setID == winner.id)
+        #expect(awards.first { $0.kind == .threeDaysInAWeek }?.setID == winner.id)
+    }
+
     @Test func longerRangeFollowsTheComparisonRules() {
         let session = UUID()
         // same session, same side, enough reps, +25%: yes.

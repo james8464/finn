@@ -29,6 +29,18 @@ nonisolated struct MistakeProfileTests {
         [WorkoutSessionSummary(id: UUID(), startedAt: Date(timeIntervalSince1970: 0), sets: sets)]
     }
 
+    @Test func boundedWindowsMatchStableDateOrderAcrossOverlappingSessions() {
+        let sets = (0 ..< 1_000).map { index in
+            set(issues: [], minutesAgo: Double((index * 37) % 149))
+        }
+        let sorted = sets.sorted { $0.capturedAt > $1.capturedAt }
+        for limit in [3, MistakeProfile.recentSets] {
+            var recent: [SetSummary] = []
+            for set in sets { recent.keepNewest(set, limit: limit) }
+            #expect(recent.map(\.id) == sorted.prefix(limit).map(\.id))
+        }
+    }
+
     @Test func theIssueSeenInMostRecentSetsIsTheFocus() {
         let sets = [
             set(issues: [.shallowMovements], minutesAgo: 1),

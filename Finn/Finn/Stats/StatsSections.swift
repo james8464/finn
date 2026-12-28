@@ -10,7 +10,7 @@ nonisolated struct StatsSummary {
     var now: Date = .now
 
     var totalReps: Int {
-        sessions.flatMap(\.sets).reduce(0) { $0 + $1.analysis.reps.count }
+        sessions.lazy.flatMap(\.sets).reduce(0) { $0 + $1.analysis.reps.count }
     }
 
     /// days in a row with a session, counting today or yesterday as the start
@@ -50,7 +50,7 @@ nonisolated struct StatsSummary {
         // each set counts on the day it was measured, so a session that runs past midnight is not
         // credited to its start day alone
         for session in sessions {
-            for set in session.sets {
+            for set in session.sets where set.capturedAt >= first && set.capturedAt <= now {
                 let day = calendar.startOfDay(for: set.capturedAt)
                 byDay[day, default: 0] += set.analysis.reps.count
             }
@@ -98,7 +98,8 @@ nonisolated struct StatsSummary {
                 guard let cue = set.cue, set.cueResponse != .notRelevant else {
                     return total
                 }
-                return total + Set(cue.repNumbers).count
+                let named = Set(cue.repNumbers)
+                return total + set.analysis.reps.lazy.filter { named.contains($0.number) }.count
             }
             return (session.startedAt, Double(reps - flagged) / Double(reps))
         }.sorted { $0.date < $1.date }
@@ -119,28 +120,45 @@ nonisolated struct StatsSummary {
     }
 
     func facts(for kind: ExerciseKind) -> ExerciseFacts? {
-        let withKind = sessions.filter { $0.sets.contains { $0.exercise == kind } }
-        guard !withKind.isEmpty else {
-            return nil
+        var withKind: [WorkoutSessionSummary] = []
+        var repsPerSession: [(date: Date, reps: Int)] = []
+        var best: (reps: Int, date: Date)?
+        var ranges: [Double] = []
+        var duration = 0.0
+        for session in sessions {
+            let sets = session.sets.lazy.filter { $0.exercise == kind }
+            guard !sets.isEmpty else { continue }
+            withKind.append(session)
+            let previousCount = ranges.count
+            for set in sets {
+                if set.analysis.reps.count > (best?.reps ?? -1) {
+                    best = (set.analysis.reps.count, session.startedAt)
+                }
+                for rep in set.analysis.reps {
+                    ranges.append(rep.relativeRange)
+                    duration += rep.duration
+                }
+            }
+            repsPerSession.append((session.startedAt, ranges.count - previousCount))
         }
-        let sets = withKind.flatMap(\.sets).filter { $0.exercise == kind }
-        let reps = sets.flatMap(\.analysis.reps)
-        let best = withKind.flatMap { session in
-            session.sets.filter { $0.exercise == kind }.map { ($0.analysis.reps.count, session.startedAt) }
-        }.max { $0.0 < $1.0 }
-        let ranges = reps.map(\.relativeRange).sorted()
+        guard !withKind.isEmpty else { return nil }
+        ranges.sort()
+        let middle = ranges.count / 2
+        let median: Double
+        if ranges.isEmpty {
+            median = 0
+        } else if ranges.count.isMultiple(of: 2) {
+            median = ranges[middle - 1] / 2 + ranges[middle] / 2
+        } else {
+            median = ranges[middle]
+        }
         return ExerciseFacts(
             kind: kind, sessions: withKind,
-            reps: reps.count,
-            bestSet: best?.0 ?? 0, bestSetDate: best?.1,
-            tempo: reps.isEmpty ? 0 : reps.map(\.duration).reduce(0, +) / Double(reps.count),
-            medianRange: ranges.isEmpty ? 0 : ranges[ranges.count / 2],
-            repsPerSession: withKind.map { session in
-                (
-                    session.startedAt,
-                    session.sets.filter { $0.exercise == kind }.reduce(0) { $0 + $1.analysis.reps.count }
-                )
-            }.sorted { $0.date < $1.date }
+            reps: ranges.count,
+            bestSet: best?.reps ?? 0, bestSetDate: best?.date,
+            tempo: ranges.isEmpty ? 0 : duration / Double(ranges.count),
+            medianRange: median,
+            repsPerSession: repsPerSession.sorted { $0.date < $1.date }
         )
     }
 

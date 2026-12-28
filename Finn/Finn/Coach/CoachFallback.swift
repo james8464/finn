@@ -4,6 +4,28 @@ import Foundation
 /// the question for its intent (advice for next time, progress, one set, or a recap) and answers
 /// from the recorded facts only; it never invents
 nonisolated enum CoachFallback {
+    /// Keep explicit reports of pain or injury out of generated workout advice. A body
+    /// part, a technique question, or a mention of injury prevention alone isn't a report.
+    static func reportsPainOrInjury(_ question: String) -> Bool {
+        let text = question.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+            .replacingOccurrences(of: "’", with: "'")
+        return symptoms?.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count)) != nil
+    }
+
+    private static let symptoms: NSRegularExpression? = {
+        let body = #"(?:knees?|back|chest|shoulders?|wrists?|arms?|elbows?|legs?|hips?|neck|ankles?|joints?|muscles?|foot|feet|heels?)"#
+        let pattern = #"\b(?:\#(body) (?:pain|injury|aches?|hurts?|is hurting)|(?:hurt|injured|sprained) my (?:left |right )?\#(body)"#
+            + #"|(?:it|this|squats?|lunges?|push[- ]?ups?|pull[- ]?ups?|deadlifts?) hurts?|(?:i'm|i am|i got|i feel) injured"#
+            + #"|(?:sharp|severe|sudden|have|feel|in|through|my|some|with) pain|pain (?:in my|when|during|after|while)|(?:my|an|this) injury"#
+            + #"|j'ai (?:tres |encore )?mal|(?:fait|font) mal|(?:une|des|ma|mes|cette) douleurs?|douleur (?:au|aux|a|pendant|apres)"#
+            + #"|douloureux|douloureuses?|blesse[es]?|(?:avec une|ma|cette|j'ai une) (?:blessure|entorse))\b"#
+        return try? NSRegularExpression(pattern: pattern)
+    }()
+
+    static var painNotice: String {
+        String(localized: "Stop the exercise and speak with a healthcare professional. Finn can’t assess pain or injury.")
+    }
+
     /// the model's safety rules stopped its reply
     static func declined(language: CoachLanguage) -> String {
         switch language {

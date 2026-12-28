@@ -1,7 +1,7 @@
 import Foundation
 
 /// Planning uses consented Health values and recorded evidence, never inferred medical diagnoses.
-nonisolated struct WorkoutPlanningContext {
+nonisolated struct WorkoutPlanningContext: Equatable {
     let profile: OnboardingProfile
     let history: [WorkoutSessionSummary]
     let health: HealthSnapshot?
@@ -32,21 +32,21 @@ nonisolated enum PersonalisedWorkoutRules {
         let cautious = lighterDay || profile.level == .new || profile.level == .returning
             || profile.goal == .comeback || profile.intensity == .easy
             || (!profile.noPastInjuries && !profile.injuries.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        let credible = context.history.flatMap(\.sets).filter {
-            WorkoutCapacityEvidence.isCredible($0, asOf: now)
-        }
-        var lastDates: [ExerciseKind: Date] = [:]
+        // Capacity and recurring cues have different eligibility rules. Gather both
+        // windows in one pass without copying the history for every exercise.
         var recentSets: [ExerciseKind: [SetSummary]] = [:]
-        for set in credible {
-            lastDates[set.exercise] = max(lastDates[set.exercise] ?? .distantPast, set.capturedAt)
-            var recent = recentSets[set.exercise, default: []]
-            recent.append(set)
-            recent.sort { $0.capturedAt > $1.capturedAt }
-            recentSets[set.exercise] = Array(recent.prefix(10))
+        var focusSets: [ExerciseKind: [SetSummary]] = [:]
+        for session in context.history {
+            for set in session.sets where WorkoutCapacityEvidence.isCredible(set, asOf: now) {
+                recentSets[set.exercise, default: []].keepNewest(set, limit: 3)
+                if set.cueResponse != .notRelevant, set.issues != nil {
+                    focusSets[set.exercise, default: []].keepNewest(set, limit: MistakeProfile.recentSets)
+                }
+            }
         }
         // A strong set months ago must not override what the person can do comfortably now.
         let capacities = recentSets.mapValues { recent in
-            recent.prefix(3).map { $0.analysis.reps.count }.min() ?? 0
+            recent.map { $0.analysis.reps.count }.min() ?? 0
         }
         // An absent equipment answer is not permission to prescribe a bar exercise.
         let hasBar = profile.equipment.contains(.pullUpBar) && !profile.equipment.contains(.none)
@@ -59,16 +59,9 @@ nonisolated enum PersonalisedWorkoutRules {
             default: return true
             }
         }
-        let acceptedHistory = context.history.map { session in
-            var copy = session
-            copy.sets = session.sets.filter {
-                $0.cueResponse != .notRelevant && WorkoutCapacityEvidence.isCredible($0, asOf: now)
-            }
-            return copy
-        }
         var focuses: [ExerciseKind: String] = [:]
         for kind in eligible {
-            focuses[kind] = MistakeProfile.make(history: acceptedHistory, exercise: kind)?.focus
+            focuses[kind] = MistakeProfile.make(recent: focusSets[kind] ?? [], exercise: kind)?.focus
         }
         let ordered = eligible.sorted { left, right in
             let leftFocus = focuses[left] != nil
@@ -77,8 +70,8 @@ nonisolated enum PersonalisedWorkoutRules {
             let leftFavourite = profile.favouriteExercises.contains(left)
             let rightFavourite = profile.favouriteExercises.contains(right)
             if leftFavourite != rightFavourite { return leftFavourite }
-            let leftDate = lastDates[left] ?? .distantPast
-            let rightDate = lastDates[right] ?? .distantPast
+            let leftDate = recentSets[left]?.first?.capturedAt ?? .distantPast
+            let rightDate = recentSets[right]?.first?.capturedAt ?? .distantPast
             if leftDate != rightDate { return leftDate < rightDate }
             return (ExerciseKind.allCases.firstIndex(of: left) ?? .max) < (ExerciseKind.allCases.firstIndex(of: right) ?? .max)
         }

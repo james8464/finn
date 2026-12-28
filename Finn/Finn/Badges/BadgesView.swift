@@ -85,11 +85,12 @@ struct BadgeMark: View {
     let kind: BadgeKind
     let earned: Bool
     var size: CGFloat = 46
+    @Environment(\.finnSelectionFill) private var earnedFill
 
     var body: some View {
         ZStack {
             if earned {
-                Circle().fill(DashboardStyle.accent)
+                Circle().fill(earnedFill)
             } else {
                 Circle().strokeBorder(
                     Color.secondary.opacity(0.5),

@@ -135,7 +135,7 @@ nonisolated struct StrengthTrend: Equatable {
         calendar: Calendar = .current
     ) -> StrengthTrend {
         let points = history.compactMap { session -> StrengthPoint? in
-            let best = session.sets.filter { $0.exercise == exercise }.map { $0.analysis.reps.count }.max()
+            let best = session.sets.lazy.filter { $0.exercise == exercise }.map { $0.analysis.reps.count }.max()
             return best.map { StrengthPoint(date: session.startedAt, value: Double($0)) }
         }
         .sorted { $0.date < $1.date }

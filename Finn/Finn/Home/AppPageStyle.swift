@@ -9,6 +9,14 @@ enum AppPageStyle {
     static let action = DashboardStyle.accent.opacity(0.65)
 }
 
+extension EnvironmentValues {
+    /// Larger selected marks keep their shape and dark symbol in high contrast.
+    var finnSelectionFill: Color {
+        accessibilityReduceTransparency || colorSchemeContrast == .increased
+            ? .white : DashboardStyle.accent.opacity(0.75)
+    }
+}
+
 struct AppSurface: ViewModifier {
     func body(content: Content) -> some View {
         content
