@@ -306,6 +306,10 @@ final class WorkoutFlowUITests: XCTestCase {
                     .firstMatch
                 app.reveal(text)
                 XCTAssertTrue(text.exists, "Missing privacy disclosure: \(sentence)")
+                if sentence == "Finn reads Health only" {
+                    XCTAssertTrue(text.label.contains("import sex, height and weight"))
+                    XCTAssertTrue(text.label.contains("Use my Health data"))
+                }
             }
             for _ in 0 ..< 8 where !disclosure.isHittable {
                 app.swipeDown()
@@ -379,6 +383,10 @@ final class WorkoutFlowUITests: XCTestCase {
         app.openWorkoutTab()
         app.openFromHome("History")
         app.buttons["Delete all local data"].tap()
+        let reminder = app.alerts.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "last free workout date")
+        ).firstMatch
+        XCTAssertTrue(reminder.waitForExistence(timeout: 5))
         app.buttons["Delete all data"].tap()
         app.openFromHome("History")
         XCTAssertTrue(app.staticTexts["No saved sessions yet."].waitForExistence(timeout: 5))

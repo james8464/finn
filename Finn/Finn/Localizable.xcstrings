@@ -4355,16 +4355,16 @@
     },
     "Apple Health connected": {
       "localizations": {
-        "es": {
+        "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "App Salud conectada"
+            "value": "Import again from Health"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "App Santé connectée"
+            "value": "Réimporter depuis Santé"
           }
         }
       }
@@ -10429,28 +10429,16 @@
     },
     "Finn reads Health only if you turn on Personalize with Health: heart rate, resting heart rate, heart rate variability, VO2 max, workouts, active energy, steps, sleep, age, weight and height, to adapt its advice to you. It never writes calories or heart rate, and nothing leaves this iPhone through Finn.": {
       "localizations": {
-        "en-GB": {
+        "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finn reads Health only if you turn on Personalise with Health: heart rate, resting heart rate, heart rate variability, VO2 max, workouts, active energy, steps, sleep, age, weight and height, to adapt its advice to you. It never writes calories or heart rate, and nothing leaves this iPhone through Finn."
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finn reads Health only if you turn on Personalize with Health: heart rate, resting heart rate, heart rate variability, VO2 max, workouts, active energy, steps, sleep, age, weight and height, to adapt its advice to you. It never writes calories or heart rate, and nothing leaves this iPhone through Finn."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finn solo lee Salud si activas Personalizar con Salud: frecuencia cardíaca, frecuencia cardíaca en reposo, variabilidad de la frecuencia cardíaca, VO2 máx, entrenamientos, energía activa, pasos, sueño, edad, peso y altura, para adaptar sus consejos a ti. Nunca escribe calorías ni frecuencia cardíaca, y nada sale de este iPhone mediante Finn."
+            "value": "Finn reads Health only when you ask. During setup, you can import sex, height and weight into your saved profile. Separately, “Use my Health data” lets Finn adapt coaching with heart rate, resting heart rate, heart rate variability, VO₂ max, workouts, active energy, steps, sleep, age, weight and height. Finn never writes calories or heart rate."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finn ne lit Santé que si tu actives Personnaliser avec Santé : fréquence cardiaque, fréquence cardiaque au repos, variabilité cardiaque, VO2 max, entraînements, énergie active, pas, sommeil, âge, poids et taille, pour adapter ses conseils. Il n’écrit jamais de calories ni de fréquence cardiaque, et rien ne quitte cet iPhone par Finn."
+            "value": "Finn ne lit les données de Santé qu’à ta demande. Pendant la configuration, tu peux importer ton sexe, ta taille et ton poids dans ton profil enregistré. L’option distincte « Utiliser mes données Santé » permet à Finn d’adapter ses conseils selon ta fréquence cardiaque, ta fréquence au repos, ta variabilité cardiaque, ta VO₂ max, tes entraînements, ton énergie active, tes pas, ton sommeil, ton âge, ton poids et ta taille. Finn n’écrit jamais de calories ni de fréquence cardiaque."
           }
         }
       }
@@ -13251,16 +13239,16 @@
     },
     "Import sex, height and weight, or enter them below.": {
       "localizations": {
-        "es": {
+        "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importa tu sexo, altura y peso, o introdúcelos abajo."
+            "value": "Import your sex, height and weight or enter them below. Finn saves your profile on this iPhone when you finish setup."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importe ton sexe, ta taille et ton poids, ou saisis-les ci-dessous."
+            "value": "Importe ton sexe, ta taille et ton poids ou saisis-les ci-dessous. À la fin de la configuration, Finn enregistre ton profil sur cet iPhone."
           }
         }
       }
@@ -19591,28 +19579,16 @@
     },
     "Remove one session or everything in History.": {
       "localizations": {
-        "en-GB": {
+        "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove one session or everything in History."
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove one session or everything in History."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eliminar una sesión o todo en Historial."
+            "value": "Delete saved sessions or reset your profile in History."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprime une séance ou tout, dans Historique."
+            "value": "Supprime tes séances ou réinitialise ton profil dans l’historique."
           }
         }
       }
@@ -21938,18 +21914,35 @@
         }
       }
     },
-    "Sex, height and weight imported. You can edit them.": {
+    "No details were imported. You can enter them below.": {
+      "extractionState": "manual",
       "localizations": {
-        "es": {
+        "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sexo, altura y peso importados. Puedes editarlos."
+            "value": "No details were imported. You can enter them below."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sexe, taille et poids importés. Tu peux les modifier."
+            "value": "Aucune donnée importée. Tu peux saisir tes informations ci-dessous."
+          }
+        }
+      }
+    },
+    "Sex, height and weight imported. You can edit them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review the details Health filled in. You can edit them below."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifie les données fournies par Santé. Tu peux les modifier ci-dessous."
           }
         }
       }
@@ -25234,56 +25227,32 @@
     },
     "This removes saved sessions, awards and preferences from this iPhone.": {
       "localizations": {
-        "en-GB": {
+        "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This removes saved sessions, awards and preferences from this iPhone."
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This removes saved sessions, awards and preferences from this iPhone."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esto elimina las sesiones guardadas, los premios y las preferencias de este iPhone."
+            "value": "This deletes your profile, preferences, sessions, awards, plans and Coach messages. Finn keeps your last free workout date for the 14-day limit."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela supprime les séances enregistrées, les récompenses et les préférences de cet iPhone."
+            "value": "Ton profil, tes réglages, tes séances, tes récompenses, tes programmes et tes messages Coach seront supprimés. Finn conserve la date de ta dernière séance gratuite pour appliquer la limite de 14 jours."
           }
         }
       }
     },
     "This removes saved sessions, awards and preferences from this iPhone. Workouts saved to Apple Health stay there; you can delete them in the Health app.": {
       "localizations": {
-        "en-GB": {
+        "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This removes saved sessions, awards and preferences from this iPhone. Workouts saved to Apple Health stay there; you can delete them in the Health app."
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This removes saved sessions, awards and preferences from this iPhone. Workouts saved to Apple Health stay there; you can delete them in the Health app."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esto elimina las sesiones guardadas, los premios y las preferencias de este iPhone. Los entrenamientos guardados en Salud de Apple permanecen allí; puedes eliminarlos en la app Salud."
+            "value": "This deletes your profile, preferences, sessions, awards, plans and Coach messages. Finn keeps your last free workout date for the 14-day limit. You can delete workouts saved to Health in the Health app."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela supprime les séances enregistrées, les récompenses et les préférences de cet iPhone. Les entraînements enregistrés dans Apple Santé y restent ; vous pouvez les supprimer dans l’app Santé."
+            "value": "Ton profil, tes réglages, tes séances, tes récompenses, tes programmes et tes messages Coach seront supprimés. Finn conserve la date de ta dernière séance gratuite pour appliquer la limite de 14 jours. Tu peux supprimer les entraînements enregistrés dans Santé depuis cette app."
           }
         }
       }
@@ -29397,28 +29366,16 @@
     },
     "Yours to delete": {
       "localizations": {
-        "en-GB": {
+        "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yours to delete"
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yours to delete"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para borrar"
+            "value": "Your data"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu peux tout effacer"
+            "value": "Tes données"
           }
         }
       }

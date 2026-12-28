@@ -128,6 +128,28 @@ struct OnboardingProfileTests {
         #expect(profile.aboutYouIsComplete)
     }
 
+    @Test func healthImportOnlyUpdatesAvailableFieldsAndKeepsPersonalizationSeparate() {
+        var profile = OnboardingProfile(sex: .female, heightCentimeters: 168, weightKilograms: 63)
+        let partial = HealthProfileImport.Values(heightCentimeters: 170)
+        let result = partial.apply(to: &profile)
+        #expect(result == .imported)
+        #expect(profile.sex == .female)
+        #expect(profile.heightCentimeters == 170)
+        #expect(profile.weightKilograms == 63)
+
+        let edited = profile
+        let empty = HealthProfileImport.Values().apply(to: &profile)
+        #expect(empty == .empty)
+        #expect(profile == edited)
+        let prefs = preferences()
+        prefs.apply(profile)
+        #expect(prefs.heightCentimeters == 170)
+        #expect(!prefs.personalisesWithHealth)
+        #expect(!prefs.savesToFitness)
+        prefs.resetLocalChoices()
+        #expect(prefs.heightCentimeters == nil)
+    }
+
     @Test func aboutYouAnswersAreSavedAndForgotten() {
         let prefs = preferences()
         let profile = OnboardingProfile(
@@ -193,7 +215,10 @@ struct OnboardingProfileTests {
         prefs.savesToFitness = true
         prefs.hapticFeedback = .regular
         prefs.soundFeedback = .bright
+        let freeWorkoutDate = Date(timeIntervalSince1970: 1_800_000_000)
+        prefs.lastFreeWorkout = freeWorkoutDate
         prefs.resetLocalChoices()
+        #expect(prefs.lastFreeWorkout == freeWorkoutDate)
         #expect(!prefs.onboardingCompleted)
         #expect(prefs.trainingGoal == nil)
         #expect(prefs.trainingLevel == nil)

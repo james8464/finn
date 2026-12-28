@@ -1,8 +1,10 @@
-# Finn privacy policy
+# Finn privacy policy · October 2026 archive
+
+> Historical copy only. Use the [current privacy policy source](../../site/privacy.html) and [release worksheet](store-1.0.md). See [publication status](public-pages.md) before using the public URL.
 
 **Published URL:** https://james8464.github.io/finn/privacy.html
 
-**Effective date:** 15 October 2026. This policy describes the current iPhone release candidate; recheck the final signed upload before App Store submission.
+**Effective date:** 15 October 2026. This text describes the October build.
 
 - **Publisher:** James Durup
 - **Contact:** jamesdurup@icloud.com
@@ -55,7 +57,7 @@ Nothing Finn reads from Health leaves your devices through Finn, and we cannot s
 
 ## Accounts, analytics, and sharing
 
-The current release candidate has no account, advertising SDK, third-party analytics, cloud sync, or in-app purchase flow. Its HealthKit uses are the optional workout saving and the optional Personalize with Health reading above, both on your devices only. It does not ask for microphone access. Coach requests are processed on your iPhone. Finn sends companion state to your own paired Apple Watch; it does not send Coach requests to a server. Finn does not record which Share Sheet destination you choose or upload the summary to a Finn server. If these practices change in a later version, this policy and the App Store privacy answers must be updated before release.
+The October candidate had no account, advertising SDK, third-party analytics, cloud sync, or in-app purchase flow. Its HealthKit uses are the optional workout saving and the optional Personalize with Health reading above, both on your devices only. It does not ask for microphone access. Coach requests are processed on your iPhone. Finn sends companion state to your own paired Apple Watch; it does not send Coach requests to a server. Finn does not record which Share Sheet destination you choose or upload the summary to a Finn server. If these practices change in a later version, this policy and the App Store privacy answers must be updated before release.
 
 ## Your choices and contact
 
