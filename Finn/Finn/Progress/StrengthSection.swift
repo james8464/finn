@@ -49,6 +49,9 @@ struct StrengthSection: View {
                     revealed: revealed,
                     collapsed: collapsed
                 )
+                // Measured and projected bars have disjoint categories. Start a fresh axis
+                // before growing the new bars so Charts never interpolates between domains.
+                .id(projection?.horizon)
                 if let projection, !collapsed {
                     legend
                     Text(
