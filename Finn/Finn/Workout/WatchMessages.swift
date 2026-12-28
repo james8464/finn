@@ -402,14 +402,14 @@ nonisolated enum WatchMessageKey {
         if let value = value as? Int {
             return value
         }
-        if let value = value as? Double, value.isFinite, value == value.rounded() {
-            return Int(value)
+        if let value = value as? Double {
+            return Int(exactly: value)
         }
         return nil
     }
 
     static func number(_ value: Any?) -> Double? {
-        if let value = value as? Double {
+        if let value = value as? Double, value.isFinite {
             return value
         }
         if let value = value as? Int {

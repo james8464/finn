@@ -64,6 +64,17 @@ struct FreeWorkoutSessionTests {
         #expect(setup.gate.questions == 1)
     }
 
+    @Test(arguments: [true, false])
+    func anAccessCheckFinishingAfterBackgroundCannotOpenCameraOrPlans(allows: Bool) async throws {
+        let setup = try GateSetup(allows: allows)
+        setup.gate.beforeReply = { await setup.model.backgrounded() }
+        await setup.model.startPreview()
+        setup.gate.beforeReply = nil
+        #expect(setup.gate.questions == 1)
+        #expect(!setup.model.freeWorkoutUsed)
+        #expect(setup.model.stage == .ready)
+    }
+
     @Test func theSetsOfAnAllowedWorkoutCountOnce() async throws {
         let setup = try GateSetup(allows: true)
         try await setup.measureASet()
@@ -94,6 +105,7 @@ struct FreeWorkoutSessionTests {
 @MainActor
 private final class FakeGate: WorkoutStartGate {
     var allows: Bool
+    var beforeReply: (@MainActor () async -> Void)?
     private(set) var questions = 0
     private(set) var began: [Date] = []
 
@@ -101,6 +113,7 @@ private final class FakeGate: WorkoutStartGate {
 
     func allowsNewWorkout(at date: Date) async -> Bool {
         questions += 1
+        await beforeReply?()
         return allows
     }
 

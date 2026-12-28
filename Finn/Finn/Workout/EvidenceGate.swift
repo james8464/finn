@@ -32,11 +32,11 @@ nonisolated enum EvidenceGate {
         }
         let sides: [[BodyJoint]] = [requirement.joints(on: .left), requirement.joints(on: .right)]
         let visible = sides.contains { joints in
-            frames.filter { frame in
+            frames.count { frame in
                 frame.athleteVisible && joints.allSatisfy { joint in
                     (frame.joints[joint]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
                 }
-            }.count >= 4
+            } >= 4
         }
         return visible ? .landmarksVisible : .adjustPosition
     }
@@ -47,7 +47,7 @@ nonisolated enum EvidenceGate {
         guard !frames.contains(where: { $0.athleteTracking != nil }) else {
             return false
         }
-        let bystanderFrames = frames.filter { $0.subjectCount > 1 }.count
+        let bystanderFrames = frames.count { $0.subjectCount > 1 }
         return Double(bystanderFrames) / Double(frames.count) > 0.2
             || longestBystanderRun(frames) >= EvidenceRubric.maximumBystanderDuration
     }
@@ -148,11 +148,11 @@ nonisolated enum EvidenceGate {
             return false
         }
         let joints = requirement.joints(on: side)
-        let clear = span.filter { frame in
+        let clear = span.count { frame in
             frame.athleteVisible && joints.allSatisfy {
                 (frame.joints[$0]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
             }
-        }.count
+        }
         return Double(clear) / Double(span.count) >= EvidenceRubric.partialCoverage
     }
 
@@ -244,9 +244,10 @@ nonisolated enum EvidenceGate {
         }
         let side = bestSide(seen, requirement: requirement).side
         let shares = requirement.joints.map { role -> (JointRole, Double) in
-            let clear = seen.filter {
-                ($0.joints[role.joint(on: side)]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
-            }.count
+            let joint = role.joint(on: side)
+            let clear = seen.count {
+                ($0.joints[joint]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
+            }
             return (role, Double(clear) / Double(seen.count))
         }
         guard let weakest = shares.min(by: { $0.1 < $1.1 }), weakest.1 < EvidenceRubric.minimumCoverage else {
@@ -418,10 +419,10 @@ nonisolated enum EvidenceGate {
         side: BodySide
     ) -> (role: JointRole, share: Int) {
         let shares = requirement.joints.map { role -> (JointRole, Int) in
-            let seen = frames.filter {
-                $0.athleteVisible && ($0.joints[role.joint(on: side)]?.confidence ?? 0) >= EvidenceRubric
-                    .minimumJointConfidence
-            }.count
+            let joint = role.joint(on: side)
+            let seen = frames.count {
+                $0.athleteVisible && ($0.joints[joint]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
+            }
             return (role, Int((100 * Double(seen) / Double(max(1, frames.count))).rounded()))
         }
         let weakest = shares.min { $0.1 < $1.1 } ?? (requirement.anchor, 0)

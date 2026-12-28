@@ -364,7 +364,13 @@ struct WorkoutSessionModelTests {
     @Test func aMeasuredSetDoesNotReadTheHistoryAgain() async throws {
         let store = CountingSessionStore()
         let source = TestPoseSource()
-        let model = WorkoutSessionModel(source: source, store: store)
+        let suite = "FinnCounting-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let shared = SharedSetStore(defaults: defaults)
+        let model = WorkoutSessionModel(source: source, store: WidgetSharingSessionStore(
+            base: store, shared: shared, widgetsChanged: {}
+        ))
         #expect(store.loads == 1)
         for _ in 0 ..< 2 {
             await model.startPreview()
@@ -378,6 +384,13 @@ struct WorkoutSessionModelTests {
         #expect(store.saves == 2)
         #expect(model.history == store.sessions)
         #expect(model.history.first?.sets.count == 2)
+        #expect(shared.read()?.reps == 6)
+        model.deleteHistory(id: try #require(model.history.first?.id))
+        #expect(model.history.isEmpty)
+        #expect(shared.read() == nil)
+        #expect(store.loads == 1)
+        model.retryHistory()
+        #expect(store.loads == 2)
     }
 
     /// While framing, the camera screen's hint and focus line read the model on every redraw. They
@@ -459,6 +472,58 @@ struct WorkoutSessionModelTests {
         await model.startPreview()
         #expect(model.isRecording == false)
         #expect(model.stage == .error(.permissionDenied))
+    }
+
+    @Test func resettingPreferencesDropsHeartRateFromTheEarlierConsent() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "FinnConsent-\(UUID())"))
+        let preferences = FinnPreferences(defaults: defaults)
+        let model = WorkoutSessionModel(source: TestPoseSource(), preferences: preferences)
+        model.personalisesWithHealth = true
+        await model.startPreview()
+        await model.beginSet(countdown: 0)
+        model.receiveHeartRate(120, at: .now)
+        #expect(model.currentHeartRate == 120)
+        #expect(model.setHeartRateReadings == [120])
+        await model.cancel()
+        preferences.resetLocalChoices()
+        model.reloadPreferences()
+        model.personalisesWithHealth = true
+        #expect(model.currentHeartRate == nil)
+        #expect(model.setHeartRateReadings.isEmpty)
+        preferences.resetLocalChoices()
+    }
+
+    @Test func cancelledPreparationCannotStartANewPreview() async throws {
+        let source = TestPoseSource()
+        let model = WorkoutSessionModel(source: source)
+        await model.startPreview()
+        source.holdsPreparation = true
+        let beginning = Task { await model.beginSet(countdown: 0) }
+        try await waitUntil { source.preparation != nil }
+        await model.cancel()
+        await model.startPreview()
+        source.preparation?.resume()
+        await beginning.value
+        #expect(model.stage == .framing)
+        await model.cancel()
+    }
+
+    @Test func aCancelledCameraRequestCannotFailANewerRetry() async throws {
+        let source = TestPoseSource()
+        source.holdsStarts = true
+        let model = WorkoutSessionModel(source: source)
+        let first = Task { await model.startPreview() }
+        try await waitUntil { source.starts.count == 1 }
+        await model.cancel()
+        let retry = Task { await model.startPreview() }
+        try await waitUntil { source.starts.count == 2 }
+        source.starts.removeFirst().resume(throwing: CameraSourceError.cancelled)
+        await first.value
+        #expect(model.stage == .openingCamera)
+        source.starts.removeFirst().resume()
+        await retry.value
+        #expect(model.stage == .framing)
+        await model.cancel()
     }
 
     @Test func unavailableCameraDoesNotOfferSettingsRecovery() async throws {
@@ -854,7 +919,7 @@ struct WorkoutSessionModelTests {
         let store = ToggleSessionStore()
         store.blocked = false
         let id = UUID()
-        try store.save(WorkoutSessionSummary(id: id, startedAt: .now, sets: []))
+        _ = try store.save(WorkoutSessionSummary(id: id, startedAt: .now, sets: []))
         let model = WorkoutSessionModel(source: TestPoseSource(), store: store)
         #expect(model.history.count == 1)
 
@@ -872,7 +937,7 @@ struct WorkoutSessionModelTests {
         let store = ToggleSessionStore()
         store.blocked = false
         let id = UUID()
-        try store.save(WorkoutSessionSummary(id: id, startedAt: .now, sets: []))
+        _ = try store.save(WorkoutSessionSummary(id: id, startedAt: .now, sets: []))
         let model = WorkoutSessionModel(source: TestPoseSource(), store: store)
         #expect(model.history.map(\.id) == [id])
 
@@ -924,17 +989,19 @@ nonisolated private final class CountingSessionStore: SessionStoring, @unchecked
         return sessions
     }
 
-    func save(_ session: WorkoutSessionSummary) throws {
+    func save(_ session: WorkoutSessionSummary) throws -> [WorkoutSessionSummary] {
         saves += 1
         if let index = sessions.firstIndex(where: { $0.id == session.id }) {
             sessions[index] = session
         } else {
             sessions.append(session)
         }
+        return sessions
     }
 
-    func delete(id: UUID) throws {
+    func delete(id: UUID) throws -> [WorkoutSessionSummary] {
         sessions.removeAll { $0.id == id }
+        return sessions
     }
 
     func deleteAll() throws {
@@ -959,7 +1026,7 @@ nonisolated private final class ToggleSessionStore: SessionStoring, @unchecked S
         return sessions
     }
 
-    func save(_ session: WorkoutSessionSummary) throws {
+    func save(_ session: WorkoutSessionSummary) throws -> [WorkoutSessionSummary] {
         if blocked {
             throw CocoaError(.fileWriteNoPermission)
         }
@@ -968,13 +1035,15 @@ nonisolated private final class ToggleSessionStore: SessionStoring, @unchecked S
         } else {
             sessions.append(session)
         }
+        return sessions
     }
 
-    func delete(id: UUID) throws {
+    func delete(id: UUID) throws -> [WorkoutSessionSummary] {
         if blocked {
             throw CocoaError(.fileWriteNoPermission)
         }
         sessions.removeAll { $0.id == id }
+        return sessions
     }
 
     func deleteAll() throws {
@@ -999,10 +1068,19 @@ private final class TestPoseSource: PoseStreaming {
     let previewSession = AVCaptureSession()
     var endedAtLimit = false
     var startError: CameraSourceError?
+    var holdsPreparation = false
+    var preparation: CheckedContinuation<Void, Never>?
+    var holdsStarts = false
+    var starts: [CheckedContinuation<Void, Error>] = []
     var stopCount = 0
     private var continuation: AsyncStream<PoseFrame>.Continuation?
 
+    func prepareForSet() async {
+        if holdsPreparation { await withCheckedContinuation { preparation = $0 } }
+    }
+
     func start() async throws -> AsyncStream<PoseFrame> {
+        if holdsStarts { try await withCheckedThrowingContinuation { starts.append($0) } }
         if let startError {
             throw startError
         }

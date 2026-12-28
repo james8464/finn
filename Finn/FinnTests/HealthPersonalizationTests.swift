@@ -222,6 +222,41 @@ struct HealthSessionTests {
         #expect(!setup.model.resultHealthNotes.contains { $0.text.contains("130 bpm") })
     }
 
+    @Test func hipOnlyCountsDoNotBecomeDepthEstimatesInCentimetres() async throws {
+        let setup = try HealthSetup()
+        setup.health.snapshotToReturn.height = 1.8
+        await setup.model.setPersonalisesWithHealth(true)
+        await setup.model.startPreview()
+        await setup.model.beginSet(countdown: 0)
+        for index in 0 ... 80 {
+            let time = Double(index) / 10
+            let shift = 0.1 * (1 - cos(.pi * time))
+            setup.source.emit(PoseFrame(time: time, subjectCount: 1, joints: [
+                .leftShoulder: JointPoint(x: 0.5, y: 0.2 + shift, confidence: 0.9),
+                .leftHip: JointPoint(x: 0.5, y: 0.45 + shift, confidence: 0.9)
+            ]))
+        }
+        await setup.model.endSet()
+        guard case .measured(let analysis, _) = setup.model.result else {
+            Issue.record("Expected a hip-only count")
+            return
+        }
+        #expect(analysis.rubricVersion == ExerciseDefinition.squatTrunk.rubricVersion)
+        #expect(setup.model.resultHealthNotes.isEmpty)
+    }
+
+    @Test func oldOrFutureWatchReadingsCannotReplaceCurrentData() async throws {
+        let setup = try HealthSetup()
+        await setup.model.setPersonalisesWithHealth(true)
+        let now = setup.clock.date
+        setup.model.receiveHeartRate(120, at: now.addingTimeInterval(-20))
+        setup.model.receiveHeartRate(130, at: now.addingTimeInterval(60))
+        #expect(setup.model.liveHeartRate == nil)
+        setup.model.receiveHeartRate(140, at: now)
+        setup.model.receiveHeartRate(150, at: now)
+        #expect(setup.model.currentHeartRate == 140)
+    }
+
     @Test func demoInputNeverOffersOrReadsHealth() async throws {
         let setup = try HealthSetup(withHealth: false)
         await setup.measureASet()

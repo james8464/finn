@@ -138,10 +138,13 @@ nonisolated struct SkeletonGeometry: Equatable {
         }
         let width = max(maxX - minX, 0.01)
         let height = max(maxY - minY, 0.01)
-        let left = minX - 0.15 * width
         let top = minY - 0.15 * height
-        let boxWidth = width * 1.3
         let boxHeight = height * 1.3
+        // Almost vertical poses can be narrower than the frame validator allows.
+        // Pad both sides instead of losing all joints or stretching the pose.
+        let scaledHeight = boxHeight * frame.aspectRatio
+        let boxWidth = max(width * 1.3, scaledHeight / PoseFrame.maximumAspectRatio)
+        let left = (minX + maxX - boxWidth) / 2
         let joints = frame.joints.mapValues { point in
             JointPoint(
                 x: (point.x - left) / boxWidth,
@@ -153,7 +156,7 @@ nonisolated struct SkeletonGeometry: Equatable {
             time: frame.time,
             subjectCount: 1,
             joints: joints,
-            aspectRatio: boxHeight * frame.aspectRatio / boxWidth
+            aspectRatio: min(PoseFrame.maximumAspectRatio, scaledHeight / boxWidth)
         )
     }
 

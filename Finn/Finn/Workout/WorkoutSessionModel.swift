@@ -93,6 +93,7 @@ final class WorkoutSessionModel {
     /// dismissed, so a start that hangs would leave the person with no way out of it.
     static let openingLimit: TimeInterval = 30
     private var openingWatchdog: Task<Void, Never>?
+    @ObservationIgnored private var previewRequest = 0
     private var isStopping = false
     @ObservationIgnored private var pendingSessions: [UUID: WorkoutSessionSummary] = [:]
     @ObservationIgnored private var pendingDeleteIDs: Set<UUID> = []
@@ -285,6 +286,11 @@ final class WorkoutSessionModel {
                 // Preview can already have cached context when this option changes.
                 livePersonalisationContext.consentedHealthSummary = ""
                 personalisedLiveCoach.reset()
+                healthSnapshot = nil
+                liveHeartRate = nil
+                liveHeartRateAt = nil
+                setHeartRate = nil
+                setHeartRateReadings.removeAll()
             }
         }
     }
@@ -360,16 +366,19 @@ final class WorkoutSessionModel {
         soundFeedback = preferences.soundFeedback
         savesToFitness = preferences.savesToFitness
         personalisesWithHealth = preferences.personalisesWithHealth
-        // turning the option off leaves no consented Health values behind (as `setPersonalisesWithHealth` does)
-        if !personalisesWithHealth { healthSnapshot = nil }
         selectedExercise = preferences.selectedExercise ?? .bodyweightSquat
     }
 
     func startPreview() async {
         guard stage == .ready || stage == .result else { return }
+        // Access checks and camera permission can both outlive Cancel and a new attempt.
+        previewRequest += 1
+        let request = previewRequest
         // the next set of an open workout, or Try again, is part of a workout already allowed
         if let startGate, currentSession?.continues(at: currentDate()) != true {
-            guard await startGate.allowsNewWorkout(at: currentDate()) else {
+            let allowed = await startGate.allowsNewWorkout(at: currentDate())
+            guard request == previewRequest else { return }
+            guard allowed else {
                 freeWorkoutUsed = true
                 return
             }
@@ -377,8 +386,8 @@ final class WorkoutSessionModel {
         }
         stage = .openingCamera
         await collectionTask?.value
+        guard request == previewRequest, stage == .openingCamera else { return }
         collectionTask = nil
-        guard stage == .openingCamera else { return }
         captureExercise = selectedExercise
         livePersonalisationContext = LiveCoachContext(
             onboardingNote: preferences.onboardingProfile.coachNote ?? "",
@@ -416,10 +425,7 @@ final class WorkoutSessionModel {
         armOpeningWatchdog()
         do {
             let stream = try await source.start()
-            guard stage == .openingCamera else {
-                await source.stop()
-                return
-            }
+            guard request == previewRequest, stage == .openingCamera else { return }
             stage = .framing
             isStopping = false
             framingWatchdog = Task { @MainActor [weak self] in
@@ -499,12 +505,13 @@ final class WorkoutSessionModel {
                 }
                 await self.source.stop()
             }
-        } catch CameraSourceError.denied {
-            if stage == .openingCamera { stage = .error(.permissionDenied) }
-        } catch CameraSourceError.unavailable {
-            if stage == .openingCamera { stage = .error(.unavailable) }
         } catch {
-            if stage == .openingCamera { stage = .error(.startFailed) }
+            guard request == previewRequest, stage == .openingCamera else { return }
+            switch error {
+            case CameraSourceError.denied: stage = .error(.permissionDenied)
+            case CameraSourceError.unavailable: stage = .error(.unavailable)
+            default: stage = .error(.startFailed)
+            }
         }
     }
 
@@ -536,6 +543,7 @@ final class WorkoutSessionModel {
 
     func beginSet(countdown: Int = 3) async {
         guard stage == .framing else { return }
+        let request = previewRequest
         framingWatchdog?.cancel()
         framingWatchdog = nil
         frames = []
@@ -543,11 +551,11 @@ final class WorkoutSessionModel {
             stage = .countdown(remaining)
             say("\(remaining)")
             do { try await Task.sleep(for: .seconds(1)) } catch { return }
-            guard stage == .countdown(remaining) else { return }
+            guard request == previewRequest, stage == .countdown(remaining) else { return }
         }
         guard stage == .framing || stage == .countdown(1) else { return }
         await source.prepareForSet()
-        guard stage == .framing || stage == .countdown(1) else { return }
+        guard request == previewRequest, stage == .framing || stage == .countdown(1) else { return }
         liveMonitor = LiveSetMonitor(definition: captureExercise.definition)
         liveRepCount = 0
         liveCaption = nil
@@ -566,10 +574,12 @@ final class WorkoutSessionModel {
         stopTappedAt = tappedAt
         isStopping = true
         stage = .analyzing
+        let request = previewRequest
+        let collection = collectionTask
         await source.stop()
-        await collectionTask?.value
+        await collection?.value
+        guard request == previewRequest, stage == .analyzing else { return }
         collectionTask = nil
-        guard stage == .analyzing else { return }
         completeAnalysis()
         announceResult()
     }
@@ -988,6 +998,11 @@ final class WorkoutSessionModel {
             ?? (currentSession?.id == id ? currentSession?.fitnessWorkout : nil)
     }
 
+    /// A list row already has the committed session. Avoid scanning all rows again.
+    func fitnessRecord(for session: WorkoutSessionSummary) -> FitnessWorkoutRecord? {
+        fitnessRecords[session.id] ?? pendingSessions[session.id]?.fitnessWorkout ?? session.fitnessWorkout
+    }
+
     /// Whether History may offer to save a session to Apple Health: the option is on, the session
     /// has a measured set and is not saved yet. A session left open on the first screen can be saved,
     /// which finishes it; during a capture the session in progress is saved at Done.
@@ -1020,8 +1035,8 @@ final class WorkoutSessionModel {
     /// Whether deleting all local data leaves workouts in Apple Health, for the same reasons.
     var leavesHealthWorkouts: Bool {
         !fitnessSavesInFlight.isEmpty
-            || history.contains { leavesHealthWorkout(forSession: $0.id) }
-            || pendingSessions.keys.contains { leavesHealthWorkout(forSession: $0) }
+            || history.contains { fitnessRecord(for: $0) != nil }
+            || pendingSessions.values.contains { fitnessRecord(for: $0) != nil }
     }
 
     private func saveToFitness(_ session: WorkoutSessionSummary) async {
@@ -1039,6 +1054,11 @@ final class WorkoutSessionModel {
         fitnessSave = FitnessSaveReport(sessionID: id, status: .saving)
         var access = fitness.authorisation
         if access == .notDetermined { access = await fitness.requestAuthorization() }
+        // Consent or the local record may have changed while the system sheet was open.
+        guard savesToFitness, !fitnessSavesOfDeletedSessions.contains(id) else {
+            if fitnessSave?.sessionID == id { fitnessSave = nil }
+            return
+        }
         fitnessAccess = access
         switch access {
         case .authorized:
@@ -1131,19 +1151,20 @@ final class WorkoutSessionModel {
     func retryHistory() {
         guard let store else { return }
         do {
+            var committed: [WorkoutSessionSummary]?
             if pendingDeleteAll {
                 try store.deleteAll()
                 pendingDeleteAll = false
+                committed = []
             }
-            for id in Array(pendingDeleteIDs) {
-                try store.delete(id: id)
+            for id in pendingDeleteIDs {
+                committed = try store.delete(id: id)
                 pendingDeleteIDs.remove(id)
             }
-            _ = try store.load()
             for session in pendingSessions.values {
-                try store.save(session)
+                committed = try store.save(session)
             }
-            history = try store.load().sorted { $0.startedAt > $1.startedAt }
+            history = try (committed ?? store.load()).sorted { $0.startedAt > $1.startedAt }
             pendingSessions = [:]
             historyIssue = nil
         } catch { historyIssue = Self.issue(for: error) }
@@ -1220,26 +1241,7 @@ final class WorkoutSessionModel {
     }
 
     private func save(_ session: WorkoutSessionSummary) {
-        guard let store else { return }
-// the usual case, history in good order and nothing else waiting: write this session (the
-        // store merges it into the file) and update the list in memory, instead of reading the
-        // whole history twice more on the main actor after every set.
-        if historyIssue == nil, pendingSessions.isEmpty, pendingDeleteIDs.isEmpty, !pendingDeleteAll {
-            do {
-                try store.save(session)
-            } catch {
-                pendingSessions[session.id] = session
-                historyIssue = Self.issue(for: error)
-                return
-            }
-            if let index = history.firstIndex(where: { $0.id == session.id }) {
-                history[index] = session
-            } else {
-                history.append(session)
-                history.sort { $0.startedAt > $1.startedAt }
-            }
-            return
-        }
+        guard store != nil else { return }
         pendingSessions[session.id] = session
         retryHistory()
     }
@@ -1252,6 +1254,9 @@ final class WorkoutSessionModel {
     }
 
     func cancel() async {
+        previewRequest += 1
+        let request = previewRequest
+        let collection = collectionTask
         isStopping = true
         stage = .ready
         framingWatchdog?.cancel()
@@ -1261,7 +1266,8 @@ final class WorkoutSessionModel {
         resetLiveSet()
         repTarget = nil
         await source.stop()
-        await collectionTask?.value
+        await collection?.value
+        guard request == previewRequest else { return }
         collectionTask = nil
         frames = []
         previewFrames = []
@@ -1285,7 +1291,8 @@ final class WorkoutSessionModel {
         case .openingCamera, .framing, .countdown, .capturing, .analyzing:
             await cancel()
         case .ready, .result, .error:
-            break
+            // A pending entitlement check must not open the camera in the background.
+            previewRequest += 1
         }
     }
 

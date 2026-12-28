@@ -149,14 +149,38 @@ struct PullUpTests {
         #expect(lowNotes.contains { $0.hasPrefix("Arms not fully straight at the start of rep 1") })
     }
 
-    @Test func noChinSentenceWithoutTheNose() {
+    @Test func anUnseenElbowPreventsAClaimAboutEveryRep() {
+        let frames = hangingTrace(reps: 4, rise: 0.85).map { frame in
+            guard frame.time < 1 else { return frame }
+            var joints = frame.joints
+            joints[.leftElbow] = nil
+            return PoseFrame(time: frame.time, subjectCount: 1, joints: joints)
+        }
+        guard case .analyzed(let analysis) = ExerciseAnalyzer.analyse(frames, as: .pullUp) else {
+            Issue.record("A missing elbow does not hide the shoulder rise")
+            return
+        }
+        #expect(analysis.reps.count == 4)
+        let notes = FormChecks.sentences(for: analysis, frames: frames, definition: .pullUp)
+        #expect(!notes.contains("Arms straight at the start of every rep."))
+    }
+
+    @Test func hiddenJointsCannotShowTheFaceAboveTheBar() {
+        let frame = PoseFrame(time: 0, subjectCount: 2, joints: [
+            .nose: JointPoint(x: 0.5, y: 0.1, confidence: 1),
+            .leftWrist: JointPoint(x: 0.5, y: 0.2, confidence: 1)
+        ], athleteTracking: .hidden)
+        #expect(FormChecks.faceReachesHandHeight(frame) == nil)
+    }
+
+    @Test func noFaceHeightSentenceWithoutTheNose() {
         let frames = hangingTrace(reps: 3, rise: 0.85, nose: false)
         guard case .analyzed(let analysis) = ExerciseAnalyzer.analyse(frames, as: .pullUp) else {
             Issue.record("The set must be measured")
             return
         }
         #expect(!FormChecks.sentences(for: analysis, frames: frames, definition: .pullUp)
-            .contains { $0.hasPrefix("Chin") })
+            .contains { $0.hasPrefix("Face reached hand height") })
     }
 
     @Test func rulesRecognizePullUpsAndMuscleUps() {

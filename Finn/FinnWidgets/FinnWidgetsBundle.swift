@@ -19,9 +19,8 @@ struct LastSetEntry: TimelineEntry {
     let isPreview: Bool
 }
 
-/// reads the App Group once per reload; the app asks for a reload every time the history changes,
-/// so there is no schedule. Without the App Group entitlement the store is nil and the widget shows
-/// its empty line.
+/// Read the App Group once per history change. Future entries use the same
+/// saved set and let the relative date change while Finn is closed.
 struct LastSetProvider: TimelineProvider {
     func placeholder(in context: Context) -> LastSetEntry {
         LastSetEntry(
@@ -42,7 +41,14 @@ struct LastSetProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<LastSetEntry>) -> Void) {
-        completion(Timeline(entries: [current()], policy: .never))
+        let entry = current()
+        var entries = [entry]
+        if let snapshot = entry.snapshot {
+            for date in LastSetWidgetView.labelChanges(for: snapshot.capturedAt, after: entry.date) {
+                entries.append(LastSetEntry(date: date, snapshot: snapshot, isPreview: false))
+            }
+        }
+        completion(Timeline(entries: entries, policy: .never))
     }
 
     private func current() -> LastSetEntry {

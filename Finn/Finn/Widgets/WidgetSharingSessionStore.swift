@@ -4,7 +4,7 @@ import WidgetKit
 nonisolated extension LastSetSnapshot {
     /// the most recent set in `sessions`, for the widget. Nil when no set is saved.
     static func latest(in sessions: [WorkoutSessionSummary]) -> LastSetSnapshot? {
-        guard let set = sessions.flatMap(\.sets).max(by: { $0.capturedAt < $1.capturedAt }) else {
+        guard let set = sessions.lazy.flatMap(\.sets).max(by: { $0.capturedAt < $1.capturedAt }) else {
             return nil
         }
         return LastSetSnapshot(
@@ -40,32 +40,34 @@ nonisolated struct WidgetSharingSessionStore: SessionStoring {
         try base.load()
     }
 
-    func save(_ session: WorkoutSessionSummary) throws {
-        try base.save(session)
-        publish()
+    @discardableResult
+    func save(_ session: WorkoutSessionSummary) throws -> [WorkoutSessionSummary] {
+        let sessions = try base.save(session)
+        publish(sessions)
+        return sessions
     }
 
-    func delete(id: UUID) throws {
-        try base.delete(id: id)
-        publish()
+    @discardableResult
+    func delete(id: UUID) throws -> [WorkoutSessionSummary] {
+        let sessions = try base.delete(id: id)
+        publish(sessions)
+        return sessions
     }
 
     func deleteAll() throws {
         try base.deleteAll()
-        publish()
+        publish([])
     }
 
     func recoverCorruptStore() throws -> URL {
         let backup = try base.recoverCorruptStore()
-        publish()
+        publish([])
         return backup
     }
 
-    /// Rereads the history after a write, so the widget shows what is saved rather than what was
-    /// about to be. A history that cannot be read is left alone: a failed read must not blank a
-    /// widget that is showing a real set.
-    private func publish() {
-        guard let shared, let sessions = try? base.load() else {
+    /// Only successful writes reach the widget. A failed write leaves its last good set in place.
+    private func publish(_ sessions: [WorkoutSessionSummary]) {
+        guard let shared else {
             return
         }
         let snapshot = LastSetSnapshot.latest(in: sessions)

@@ -9,7 +9,7 @@ nonisolated struct PersonMask: Equatable {
     let pixels: [UInt8]
 
     init?(width: Int, height: Int, pixels: [UInt8]) {
-        guard width > 0, height > 0, pixels.count == width * height else {
+        guard width > 0, height > 0, width <= Int.max / height, pixels.count == width * height else {
             return nil
         }
         self.width = width

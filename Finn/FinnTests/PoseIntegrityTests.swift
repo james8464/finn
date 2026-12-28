@@ -60,6 +60,19 @@ struct PoseIntegrityTests {
         #expect(frame.joints.isEmpty)
     }
 
+    @Test func narrowResultPoseKeepsItsJointsAndAngle() throws {
+        let frame = PoseFrame(time: 0, subjectCount: 1, joints: [
+            .leftHip: JointPoint(x: 0.5, y: 0.4, confidence: 0.9),
+            .leftKnee: JointPoint(x: 0.52, y: 0.6, confidence: 0.9),
+            .leftAnkle: JointPoint(x: 0.5, y: 0.8, confidence: 0.9)
+        ], aspectRatio: 16.0 / 9)
+        let crop = try #require(SkeletonGeometry.cropped(frame))
+        #expect(crop.joints.count == 3)
+        let original = try #require(BodySegments(frame: frame, side: .left).kneeAngle)
+        let cropped = try #require(BodySegments(frame: crop, side: .left).kneeAngle)
+        #expect(abs(cropped - original) < 0.000_001)
+    }
+
     @Test func replayDecodingAppliesTheLiveValidation() throws {
         let data = Data(
             #"{"time":0,"subjectCount":1,"joints":["leftHip",{"x":2,"y":0.5,"confidence":0.9}],"profileDeviationDegrees":200}"#
@@ -69,6 +82,21 @@ struct PoseIntegrityTests {
         #expect(frame.joints.isEmpty)
         #expect(frame.profileDeviationDegrees == nil)
         #expect(frame.aspectRatio == 1)
+    }
+
+    @Test func retimingPreservesTheValidatedFrameAndTheOriginalClock() throws {
+        let joints = Dictionary(uniqueKeysWithValues: BodyJoint.allCases.map { ($0, point) })
+        let frame = PoseFrame(
+            time: 24, subjectCount: 2, joints: joints, aspectRatio: 1.5,
+            keypoints: Array(repeating: 0.5, count: 54),
+            profileDeviationDegrees: 25, athleteTracking: .tracked, bystanders: [joints]
+        )
+        let copy = frame.retimed(to: 0)
+        #expect(copy.time == 0)
+        #expect(frame.time == 24)
+        #expect(copy.retimed(to: 24) == frame)
+        let data = try JSONEncoder().encode(copy)
+        #expect(try JSONDecoder().decode(PoseFrame.self, from: data) == copy)
     }
 
     @Test func malformedClassifierFeaturesAreDropped() {

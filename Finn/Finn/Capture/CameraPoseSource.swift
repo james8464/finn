@@ -154,14 +154,14 @@ final class CameraPoseSource: PoseStreaming {
         let currentID = UUID()
         runID = currentID
         state = .starting
-        guard await authorise() else {
-            if runID == currentID {
-                runID = nil
-                state = .idle }
-            throw CameraSourceError.denied
-        }
+        let authorised = await authorise()
         guard runID == currentID else {
             throw CameraSourceError.cancelled
+        }
+        guard authorised else {
+            runID = nil
+            state = .idle
+            throw CameraSourceError.denied
         }
         guard driver.isAvailable else {
             runID = nil
@@ -179,13 +179,16 @@ final class CameraPoseSource: PoseStreaming {
         do {
             backendStream = try await driver.start()
         } catch {
-            if runID == currentID {
-                runID = nil
-                state = .idle }
+            guard runID == currentID else {
+                throw CameraSourceError.cancelled
+            }
+            runID = nil
+            state = .idle
             throw error
         }
         guard runID == currentID else {
-            await driver.stop()
+            // A retry may already be using this driver when an old start returns.
+            if runID == nil { await driver.stop() }
             throw CameraSourceError.cancelled
         }
         endedAtLimit = false

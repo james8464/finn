@@ -206,6 +206,7 @@ nonisolated enum ExerciseAnalyzer {
         side: BodySide,
         partial: PartialVisibility?,
         angledView: Double?,
+        trunkTop: Double? = nil,
         postureFromSide: Bool = true,
         restartAfterGap: TimeInterval = EvidenceRubric.maximumTrackingGap,
         requiresSampleCoverage: Bool = false
@@ -248,13 +249,11 @@ nonisolated enum ExerciseAnalyzer {
             }
             travel = { max(0, baseline - $0) }
         case .shoulderDrop:
-            // the top is where the shoulders sit highest. A set that barely moves them (a person
-            // standing, or Vision's jitter) never reaches the amplitude of a squat.
-            baseline = percentile(samples.map(\.value), 0.1)
-            guard percentile(samples.map(\.value), 0.9) - baseline > definition.minimumBodyScale else {
+            // Both trunk fallbacks already checked the travel before setting the phases.
+            guard let trunkTop else {
                 return (.insufficientView(definition.copy.keepJointsVisible), nil)
             }
-            travel = { max(0, $0 - baseline) }
+            travel = { max(0, $0 - trunkTop) }
         }
 
         let smoothed = samples.indices.map { index -> Double in
@@ -403,12 +402,20 @@ nonisolated enum ExerciseAnalyzer {
             }
         }
 
-        let confidence = samples.map(\.confidence).reduce(0, +) / Double(samples.count)
+        let confidence = samples.reduce(0.0) { $0 + $1.confidence } / Double(samples.count)
         return (.analyzed(SetAnalysis(
             reps: reps,
             confidence: confidence,
             rubricVersion: definition.rubricVersion
         )), diagnostics)
+    }
+
+    /// The same 10th and 90th percentiles set both the top and the movement thresholds.
+    private static func trunkMotion(_ samples: [Sample]) -> (top: Double, travel: Double) {
+        let values = samples.map(\.value).sorted()
+        let last = Double(values.count - 1)
+        let top = values[Int(last * 0.1)]
+        return (top, values[Int(last * 0.9)] - top)
     }
 
     // MARK: Shoulders only
@@ -430,8 +437,7 @@ nonisolated enum ExerciseAnalyzer {
         else {
             return nil
         }
-        let values = samples.map(\.value)
-        let travel = percentile(values, 0.9) - percentile(values, 0.1)
+        let (top, travel) = trunkMotion(samples)
         var definition = ExerciseDefinition.pushUpShoulders
         guard
             travel > definition.minimumBodyScale,
@@ -451,7 +457,8 @@ nonisolated enum ExerciseAnalyzer {
             as: definition,
             side: .left,
             partial: nil,
-            angledView: nil
+            angledView: nil,
+            trunkTop: top
         )
         guard case .analyzed(let analysis) = result.outcome, !analysis.reps.isEmpty else {
             return nil
@@ -498,8 +505,7 @@ nonisolated enum ExerciseAnalyzer {
         guard samples.count >= 5 else {
             return nil
         }
-        let values = samples.map(\.value)
-        let travel = percentile(values, 0.9) - percentile(values, 0.1)
+        let (top, travel) = trunkMotion(samples)
         var definition = ExerciseDefinition.squatTrunk
         guard travel > definition.minimumBodyScale else {
             return nil
@@ -520,6 +526,7 @@ nonisolated enum ExerciseAnalyzer {
             side: .left,
             partial: nil,
             angledView: nil,
+            trunkTop: top,
             postureFromSide: false,
             restartAfterGap: hipGapRestart,
             requiresSampleCoverage: true

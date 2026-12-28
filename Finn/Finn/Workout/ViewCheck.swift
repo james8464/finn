@@ -163,8 +163,7 @@ nonisolated enum ViewCheck {
     }
 
     static func assess(_ frames: [PoseFrame], expected: ExpectedView) -> Verdict {
-        let estimates = frames.filter { $0.profileDeviationDegrees != nil }
-        let deviations = estimates.compactMap(\.profileDeviationDegrees)
+        let deviations = frames.compactMap(\.profileDeviationDegrees)
         guard deviations.count >= minimumSetEstimates else {
             return .unavailable
         }
@@ -172,8 +171,10 @@ nonisolated enum ViewCheck {
         if fits(median, expected: expected) {
             return .matches(medianDeviation: median, estimates: deviations.count)
         }
-        let span = (estimates.last?.time ?? 0) - (estimates.first?.time ?? 0)
-        if median >= clearlyFrontDegrees && span >= minimumFrontDuration {
+        if median >= clearlyFrontDegrees,
+           let first = frames.first(where: { $0.profileDeviationDegrees != nil }),
+           let last = frames.last(where: { $0.profileDeviationDegrees != nil }),
+           last.time - first.time >= minimumFrontDuration {
             return .mismatch(medianDeviation: median, estimates: deviations.count)
         }
         return .angled(medianDeviation: median, estimates: deviations.count)

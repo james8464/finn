@@ -24,6 +24,11 @@ nonisolated final class PoseFrameAnalyzer {
     /// next check. Only refuted joints are carried: a joint the check never saw is not removed.
     private var lastRefutedJoints: Set<BodyJoint> = []
     private var hadAthlete = false
+    private let extractsKeypoints: Bool
+
+    init(extractsKeypoints: Bool = true) {
+        self.extractsKeypoints = extractsKeypoints
+    }
 
     /// keep following the current athlete until `releaseAthlete()`; called when a set starts
     func lockAthlete() {
@@ -86,7 +91,8 @@ nonisolated final class PoseFrameAnalyzer {
             }
             // The classifier uses Vision's original tensor. Skip it when it contains joints
             // explicitly rejected by the mask rather than letting it see an inferred movement.
-            if lastRefutedJoints.isEmpty, let array = try? observations[athlete].keypointsMultiArray() {
+            if extractsKeypoints, lastRefutedJoints.isEmpty,
+               let array = try? observations[athlete].keypointsMultiArray() {
                 let values = MLShapedArray<Float>(converting: array).scalars
                 keypoints = values.count == ExerciseRecognizer.keypointCount ? values : nil
             }
@@ -140,14 +146,14 @@ nonisolated final class PoseFrameAnalyzer {
         let width = CVPixelBufferGetWidth(buffer)
         let height = CVPixelBufferGetHeight(buffer)
         let stride = CVPixelBufferGetBytesPerRow(buffer)
-        guard width > 0, height > 0, stride >= width else {
+        guard width > 0, height > 0, stride >= width, stride <= Int.max / height else {
             return nil
         }
-        var pixels = [UInt8](repeating: 0, count: width * height)
+        // Copy complete rows while the buffer is locked, leaving out any row padding.
+        var pixels: [UInt8] = []
+        pixels.reserveCapacity(width * height)
         for row in 0 ..< height {
-            for column in 0 ..< width {
-                pixels[row * width + column] = base[row * stride + column]
-            }
+            pixels.append(contentsOf: UnsafeBufferPointer(start: base + row * stride, count: width))
         }
         return PersonMask(width: width, height: height, pixels: pixels)
     }

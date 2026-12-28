@@ -247,11 +247,11 @@ nonisolated private struct FailingStore: SessionStoring {
         throw Locked()
     }
 
-    func save(_ session: WorkoutSessionSummary) throws {
+    func save(_ session: WorkoutSessionSummary) throws -> [WorkoutSessionSummary] {
         throw Locked()
     }
 
-    func delete(id: UUID) throws {
+    func delete(id: UUID) throws -> [WorkoutSessionSummary] {
         throw Locked()
     }
 

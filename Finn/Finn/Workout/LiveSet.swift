@@ -321,7 +321,9 @@ nonisolated struct LiveSetMonitor {
                 && diagnostics?.countedFromHips != true
                 && Self.seenFromTheSide(set)
             rangeAdviceFromSide = canCheckForm && !ViewCheck.hasSustainedTurn(during: reps, in: set)
-            if reps.count > highestSaid {
+            // Pull-up and muscle-up notes are only displayed after the set. Their
+            // checks never generate a live form cue.
+            if reps.count > highestSaid, !FormCheck.checks(for: definition.kind).isEmpty {
                 latestReview = canCheckForm
                     ? FormChecks.review(analysis, frames: set, definition: definition)
                     : FormReview()
