@@ -5,6 +5,29 @@ import Testing
 
 @MainActor
 struct MultiExerciseSessionTests {
+    @Test func liveCounterUsesLocalizedExerciseNouns() {
+        let french = Bundle.main.preferredLocalizations.first == "fr"
+        let labels: [(ExerciseKind, String, String)] = french ? [
+            (.bodyweightSquat, "squat", "squats"),
+            (.pushUp, "pompe", "pompes"),
+            (.staticLunge, "fente statique", "fentes statiques"),
+            (.stiffLegDeadlift, "soulevé de terre jambes tendues", "soulevés de terre jambes tendues"),
+            (.pullUp, "traction", "tractions"),
+            (.muscleUp, "muscle-up", "muscle-ups"),
+        ] : [
+            (.bodyweightSquat, "squat", "squats"),
+            (.pushUp, "push-up", "push-ups"),
+            (.staticLunge, "static lunge", "static lunges"),
+            (.stiffLegDeadlift, "stiff-leg deadlift", "stiff-leg deadlifts"),
+            (.pullUp, "pull-up", "pull-ups"),
+            (.muscleUp, "muscle-up", "muscle-ups"),
+        ]
+        for (exercise, singular, plural) in labels {
+            #expect(exercise.liveCountLabel(for: 1) == singular)
+            #expect(exercise.liveCountLabel(for: 6) == plural)
+        }
+    }
+
     @Test func selectedPushUpIsMeasuredWithPushUpRubricAndSaved() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appending(path: "FinnMultiExercise-\(UUID().uuidString)", directoryHint: .isDirectory)

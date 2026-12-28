@@ -207,7 +207,8 @@ nonisolated enum ExerciseAnalyzer {
         partial: PartialVisibility?,
         angledView: Double?,
         postureFromSide: Bool = true,
-        restartAfterGap: TimeInterval = EvidenceRubric.maximumTrackingGap
+        restartAfterGap: TimeInterval = EvidenceRubric.maximumTrackingGap,
+        requiresSampleCoverage: Bool = false
     )
         -> (outcome: AnalysisOutcome, diagnostics: MovementDiagnostics?) {
         guard samples.count >= 5 else {
@@ -364,15 +365,24 @@ nonisolated enum ExerciseAnalyzer {
             diagnostics.unfinished = true
         }
 
-        if let partial {
-            // only reps whose own frames show the joints often enough count; they are numbered again.
-            let clear = reps.filter {
-                EvidenceGate.isClear(
+        if partial != nil || requiresSampleCoverage {
+            // Keep the clear reps on either side of a tracking loss and number them consecutively.
+            var remaining = samples[...]
+            let clear = reps.filter { rep in
+                if requiresSampleCoverage {
+                    // The hip fallback can use either side and substitute the shoulders. Count
+                    // those usable readings once per frame, including both ends of the rep.
+                    remaining = remaining.drop { $0.time < rep.startTime }
+                    let seen = remaining.prefix { $0.time <= rep.endTime }.count
+                    let total = frameRange(from: rep.startTime, through: rep.endTime, in: frames).count
+                    return total > 0 && Double(seen) / Double(total) >= EvidenceRubric.partialCoverage
+                }
+                return EvidenceGate.isClear(
                     frames,
                     requirement: definition.evidence,
                     side: side,
-                    from: $0.startTime,
-                    to: $0.endTime
+                    from: rep.startTime,
+                    to: rep.endTime
                 )
             }
             guard !clear.isEmpty else {
@@ -473,8 +483,8 @@ nonisolated enum ExerciseAnalyzer {
     /// Counts squats from the hips going down and up (`ExerciseDefinition.squatTrunk`). Nil when the
     /// set is too short, someone else's joints cannot be told apart, the torso is never seen to set
     /// the scale, the hips travel less than a shallow squat, or no rep is found: the side rubric's
-    /// refusal then stays, because it explains more. No coverage share is required: reps done
-    /// while the athlete is seen count, a stretch out of view does not cancel them.
+    /// refusal then stays, because it explains more. Check coverage within each rep so that
+    /// repeated short gaps cannot join two incomplete movements into one counted rep.
     /// Depth is measured in torso lengths, posture not at all: the result carries no posture advice.
     private static func analyseHips(_ frames: [PoseFrame])
         -> (outcome: AnalysisOutcome, diagnostics: MovementDiagnostics?)? {
@@ -511,7 +521,8 @@ nonisolated enum ExerciseAnalyzer {
             partial: nil,
             angledView: nil,
             postureFromSide: false,
-            restartAfterGap: hipGapRestart
+            restartAfterGap: hipGapRestart,
+            requiresSampleCoverage: true
         )
         guard case .analyzed(let analysis) = result.outcome, !analysis.reps.isEmpty else {
             return nil

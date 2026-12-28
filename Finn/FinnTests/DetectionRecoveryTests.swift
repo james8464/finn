@@ -107,6 +107,41 @@ nonisolated struct HipCountTests {
         #expect(count(JuryTraces.squats(reps: 6, from: 0, hidesHipsAtTheBottom: true))?.reps == 6)
     }
 
+    /// Short gaps can still hide most of a rep. Count the clear cycles on either side.
+    @Test func hipCountRequiresEvidenceDuringEachRep() throws {
+        let frames = JuryTraces.squats(reps: 3, from: 0)
+        func obscured(_ interval: Range<Int>) -> [PoseFrame] {
+            frames.enumerated().map { index, frame in
+                interval.contains(index) && !index.isMultiple(of: 2)
+                    ? JuryTraces.empty(time: frame.time) : frame
+            }
+        }
+        func liveCounts(_ trace: [PoseFrame]) -> [Int] {
+            var monitor = LiveSetMonitor(definition: .squat)
+            var counts: [Int] = []
+            for index in trace.indices {
+                for event in monitor.update(with: Array(trace[...index])) {
+                    if case .repCounted(let count) = event { counts.append(count) }
+                }
+            }
+            return counts
+        }
+
+        let hidden = obscured(frames.indices)
+        #expect(liveCounts(hidden).isEmpty)
+        #expect(count(hidden) == nil)
+        let mixed = obscured(30 ..< 60)
+        #expect(liveCounts(mixed) == [1, 2])
+        guard case .analyzed(let analysis) = ExerciseAnalyzer.analyse(mixed, as: .squat) else {
+            Issue.record("Expected the first and third squat to count")
+            return
+        }
+        #expect(analysis.reps.map(\.number) == [1, 2])
+        let last = try #require(analysis.reps.last)
+        #expect(last.startTime >= 4)
+        #expect(analysis.reps.allSatisfy { $0.postureValue == nil })
+    }
+
     @Test func aTinySubjectCannotUseTheHipOnlyCount() {
         let frames = JuryTraces.squats(reps: 6, from: 0).map { frame in
             let joints = frame.joints.mapValues { point in

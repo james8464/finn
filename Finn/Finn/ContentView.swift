@@ -1702,7 +1702,7 @@ struct ContentView: View {
             // Counts must stay legible while changing; a fading digit loses contrast.
             // the exercise being measured, such as "push-ups", so a wrong choice shows before the reps
             // are done (13 October: push-ups filmed while Squat was chosen counted nothing)
-            Text(captureCopy.name.lowercased() + (model.liveRepCount == 1 ? "" : "s"))
+            Text(model.captureExercise.liveCountLabel(for: model.liveRepCount))
                 .font(.headline)
         }
         // a dark backing keeps the white count readable over a bright camera image, like the other

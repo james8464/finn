@@ -538,7 +538,7 @@ nonisolated enum FormChecks {
         guard
             !analysis.reps.isEmpty,
             analysis.rubricVersion != ExerciseDefinition.pushUpShoulders.rubricVersion,
-            analysis.rubricVersion != ExerciseDefinition.squatTrunk.rubricVersion,
+            !analysis.rubricVersion.hasPrefix("squat-trunk-"),
             case .usable(let side) = EvidenceGate.assess(frames, requirement: definition.evidence) else {
             return FormReview()
         }

@@ -196,6 +196,48 @@ struct WidgetSharingTests {
         #expect(!LastSetWidgetView.when(now.addingTimeInterval(-10 * 86_400), now: now).hasPrefix("Today"))
     }
 
+    @Test @MainActor func galleryExamplesDifferFromSavedSets() throws {
+        let now = Date()
+        let snapshot = LastSetSnapshot(
+            exerciseName: "Squat",
+            exerciseKey: "bodyweightSquat",
+            reps: 12,
+            capturedAt: now,
+            partlyVisible: false
+        )
+        for family in [WidgetFamily.systemSmall, .systemMedium] {
+            func render(isPreview: Bool) throws -> Data {
+                let content = LastSetWidgetView(snapshot: snapshot, family: family, now: now, isPreview: isPreview)
+                    .padding(16)
+                    .frame(width: family == .systemSmall ? 170 : 364, height: 170)
+                    .environment(\.colorScheme, .dark)
+                return try #require(ImageRenderer(content: content).uiImage?.pngData())
+            }
+            let gallery = try render(isPreview: true)
+            let saved = try render(isPreview: false)
+            #expect(gallery != saved)
+        }
+    }
+
+    /// Synthetic counts must never appear alone, even when the island has only one slot.
+    @Test @MainActor func demoActivityKeepsTheLabelInSmallPresentations() throws {
+        func render(_ view: some View) throws -> Data {
+            let content = view.frame(width: 36, height: 30).environment(\.colorScheme, .dark)
+            return try #require(ImageRenderer(content: content).uiImage?.pngData())
+        }
+
+        let demo = FinnSetActivityAttributes(exerciseName: "Squat", startedAt: .now, demoInput: true)
+        let real = FinnSetActivityAttributes(exerciseName: "Squat", startedAt: .now, demoInput: false)
+        let state = FinnSetActivityAttributes.ContentState(reps: 7)
+        let label = try render(DemoTag())
+        let compact = try render(SetActivityCompactTrailing(attributes: demo))
+        let minimal = try render(SetActivityMinimal(attributes: demo, state: state))
+        let measured = try render(SetActivityMinimal(attributes: real, state: state))
+        #expect(compact == label)
+        #expect(minimal == label)
+        #expect(measured != label)
+    }
+
     /// Renders the widget and Live Activity views to PNG files, for review without a device: in
     /// `FINN_WIDGET_RENDERS` when set, otherwise in the test process's temporary directory
     /// (`FinnWidgetRenders/`, printed below).

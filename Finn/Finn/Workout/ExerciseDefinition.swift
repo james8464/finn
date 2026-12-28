@@ -266,6 +266,30 @@ nonisolated extension ExerciseKind {
     var definition: ExerciseDefinition {
         ExerciseDefinition.definition(for: self)
     }
+
+    /// The counter shows its number separately. Exercise titles may already be plural in French.
+    func liveCountLabel(for reps: Int) -> String {
+        switch (self, reps == 1) {
+        case (.pushUp, true):
+            String(localized: "capture.pushUp.singular", defaultValue: "push-up")
+        case (.pullUp, true):
+            String(localized: "capture.pullUp.singular", defaultValue: "pull-up")
+        case (_, true):
+            definition.copy.name.lowercased()
+        case (.bodyweightSquat, false):
+            String(localized: "squats")
+        case (.pushUp, false):
+            String(localized: "push-ups")
+        case (.staticLunge, false):
+            String(localized: "static lunges")
+        case (.stiffLegDeadlift, false):
+            String(localized: "stiff-leg deadlifts")
+        case (.pullUp, false):
+            String(localized: "pull-ups")
+        case (.muscleUp, false):
+            String(localized: "muscle-ups")
+        }
+    }
 }
 
 nonisolated extension ExerciseDefinition {
@@ -438,7 +462,7 @@ nonisolated extension ExerciseDefinition {
     /// hypothesis checked on real squats (15 October 2026), not a validated standard.
     static let squatTrunk = ExerciseDefinition(
         kind: .bodyweightSquat,
-        rubricVersion: "squat-trunk-v4",
+        rubricVersion: "squat-trunk-v5",
         expectedView: .any,
         evidence: EvidenceRequirement(joints: [.hip], anchor: .hip),
         signal: .shoulderDrop,

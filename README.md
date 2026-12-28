@@ -37,13 +37,13 @@ Choose one of six exercises:
 | **Side-view** | Squat, push-up, static lunge, stiff-leg deadlift |
 | **Shoulder-movement** | Pull-ups, bar muscle-ups |
 
-On the setup screen, use the plus button in the toolbar to create a workout. Start a set has its own row at the bottom. You can start and stop a set yourself or let Finn do it hands-free. The camera preview shows which joints Finn can see. You can hear rep counts and observations through your usual audio output. If several reps register at once, the iPhone and Watch give the technique cue first.
+On the setup screen, use the plus button in the toolbar to create a workout. Start a set has its own row at the bottom. You can start and stop a set yourself or let Finn do it hands-free. The camera preview shows which joints Finn can see. The live counter names the exercise in English or French as the count changes. You can hear rep counts and observations through your usual audio output. If several reps register at once, the iPhone and Watch give the technique cue first.
 
 Tap **Stop set** to see the result. From there you can repeat the set, continue a guided workout or tap **Done** to finish.
 
 ### Results
 
-Finn shows a count and at most one observation about range or posture. Sometimes it can count a rep even when it can't see enough to offer advice. For example, if your ankles fall outside the frame during a squat, Finn can follow your hips. For push-ups it can follow your shoulders. In either case you get a count without a range comparison or posture advice.
+Finn shows a count and at most one observation about range or posture. Sometimes it can count a rep even when it can't see enough to offer advice. For example, if your ankles fall outside the frame during a squat, Finn can follow your hips. Each squat still needs a usable reading in at least 65% of its frames. For push-ups it can follow your shoulders. In either case you get a count without a range comparison or posture advice.
 
 <details>
 <summary>How Finn handles gaps in tracking</summary>
@@ -98,7 +98,7 @@ App Intents can start a selected set, report the last saved set, or open History
 
 ### Widgets and Live Activities
 
-The embedded extension shows the last measured set and can open the camera on its exercise. A local Live Activity shows count and elapsed time during a set. Shared data contains a saved-set summary — not video or Health data. Unit tests and a simulator build exist; App Group provisioning and the experience on a physical iPhone remain unchecked.
+The embedded extension shows the last measured set and can open the camera on its exercise. A local Live Activity shows count and elapsed time during a set. Widget gallery examples and simulated Live Activities carry a demo label. In the smallest Dynamic Island view, this label takes the place of the simulated count. Shared data contains a saved-set summary — not video or Health data. Unit tests and a simulator build exist; App Group provisioning and the experience on a physical iPhone remain unchecked.
 
 ### Distribution setup
 

@@ -16,8 +16,8 @@ check_result() {
   result="$("$scratch/replay" --exercise bodyweightSquat --video "$fixtures/$video" \
     --poses-output "$scratch/$label-poses.json")"
   print -r -- "$result" | python3 -c '
-import json, sys
-label, expected_status, expected_reps = sys.argv[1:]
+import json, os, pathlib, shutil, sys
+label, expected_status, expected_reps, trace = sys.argv[1:]
 result = json.load(sys.stdin)
 assert result["status"] == expected_status, (label, result)
 assert result["measuredReps"] == int(expected_reps), (label, result)
@@ -37,20 +37,26 @@ else:
     if peak:
         unit = "rep" if peak == 1 else "reps"
         print(f"::warning::{label} showed {peak} provisional {unit} before retake")
+        # Vision results differ by host. Retain this synthetic trace to replay the provisional count.
+        if out := os.getenv("FINN_SYNTHETIC_RETAKE_DIR"):
+            pathlib.Path(out).mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(trace, pathlib.Path(out) / (label.replace(" ", "-") + ".poses.json"))
+    if label == "lower body hidden":
+        assert peak == 0, ("provisional rep across missing evidence", result)
 if label == "feet hidden":
     assert not result["formFindings"] and not result["liveCues"], ("unsupported advice", result)
 print("{}: {}, {} reps, {} frames; live {} reps, cues {}, hands-free start {}".format(
     label, result["status"], result["measuredReps"], result["frameCount"], live,
     result["liveCues"] or "none",
     "at {:.1f} s".format(result["handsFreeReadyAt"]) if result.get("handsFreeReadyAt") is not None else "never"))
-' "$label" "$expected_status" "$reps" || failures+=("$label")
+' "$label" "$expected_status" "$reps" "$scratch/$label-poses.json" || failures+=("$label")
 }
 
 check_result "synthetic squat" "squat-six-reps.mp4" measured 6
 check_result "standing still" "standing-no-reps.mp4" retake 0
 check_result "lower body hidden" "squat-lower-body-hidden.mp4" retake 0
 # covered feet: the side rubric refuses the set (no ankle), and since 15 October the hips still
-# count its six squats, without posture advice (squat-trunk-v1)
+# count its six squats, without posture advice (squat-trunk-v5)
 check_result "feet hidden" "squat-feet-hidden.mp4" measured 6
 check_result "dim light" "squat-dim.mp4" measured 6
 check_result "farther phone" "squat-far.mp4" measured 6
