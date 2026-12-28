@@ -38,6 +38,14 @@ private struct TryFinnPresentation: ViewModifier {
                             close: { isPresented = false })
             }
             .onChange(of: session?.stage) { _, stage in follow(stage) }
+            .onChange(of: session?.repTarget) { _, target in
+                // Closing a blocked workout's offer clears the target without ever
+                // opening the camera. A successful purchase keeps it for the retry.
+                guard target == nil, let current = trial, !current.setStarted, let session,
+                      session.stage == .ready || session.stage == .result else { return }
+                trial = nil
+                session.selectedExercise = current.previousExercise
+            }
     }
 
     private func beginTrial() {

@@ -15,7 +15,6 @@ nonisolated struct FinnStartupSnapshot: Sendable {
 struct FinnStartupView: View {
     @State private var snapshot: FinnStartupSnapshot?
     @State private var pendingURL: URL?
-    @State private var showsMark = true
 
     var body: some View {
         ZStack {
@@ -33,13 +32,9 @@ struct FinnStartupView: View {
                     launchURL: $pendingURL,
                     routesURLsFromParent: true
                 )
-                .allowsHitTesting(!showsMark)
-                .accessibilityHidden(showsMark)
-            }
-            if showsMark {
-                FinnLaunchCover(readyToReveal: snapshot != nil) { showsMark = false }
             }
         }
+        .modifier(StartupPresentation(isReady: snapshot != nil))
         .preferredColorScheme(.dark)
         .task {
             guard snapshot == nil else {
@@ -51,7 +46,6 @@ struct FinnStartupView: View {
             guard !Task.isCancelled else {
                 return
             }
-            // mount navigation beneath the cover while its one-second sequence finishes
             snapshot = loaded
         }
         .onOpenURL { url in
@@ -61,7 +55,31 @@ struct FinnStartupView: View {
     }
 }
 
-/// shared by live startup and the replay preview: 800 ms presentation + 200 ms fade
+/// Keep the animation local so dismissing it doesn't construct the camera and model again.
+private struct StartupPresentation: ViewModifier {
+    let isReady: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showsWelcomeMark = !FinnPreferences.app.onboardingCompleted
+
+    func body(content: Content) -> some View {
+        let animate = showsWelcomeMark && !reduceMotion
+        content
+            .onChange(of: reduceMotion, initial: true) { _, reduced in
+                if reduced { showsWelcomeMark = false }
+            }
+            .allowsHitTesting(!animate)
+            .accessibilityHidden(animate)
+            .overlay {
+                if animate {
+                    FinnLaunchCover(readyToReveal: isReady) { showsWelcomeMark = false }
+                } else if !isReady {
+                    FinnLaunchMark(previewReducesMotion: true)
+                }
+            }
+    }
+}
+
+/// First launch and replay preview share the same one-second animation.
 private struct FinnLaunchCover: View {
     let readyToReveal: Bool
     var previewReducesMotion = false

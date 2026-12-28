@@ -18,6 +18,53 @@ nonisolated enum CoachPlan: String, CaseIterable, Sendable {
     var fallbackPrice: String { self == .weekly ? "€5.99" : "€149.99" }
 }
 
+/// Settings never starts a workout or replays onboarding after a purchase.
+struct SubscriptionSettingsRow: View {
+    let access: WorkoutAccess
+    @State private var showsPlans = false
+    @State private var managesSubscription = false
+
+    var body: some View {
+        Button {
+            if access.isSubscribed {
+                managesSubscription = true
+            } else {
+                showsPlans = true
+            }
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    WrappingText(text: String(localized: "Finn Coach+"))
+                    if access.isSubscribed {
+                        WrappingText(text: String(localized: "Manage subscription"),
+                                     style: .subheadline, colour: .secondaryLabel)
+                    }
+                }
+            } icon: {
+                Image(systemName: "creditcard").accessibilityHidden(true)
+            }
+        }
+        .accessibilityLabel("Finn Coach+")
+        .accessibilityValue(access.isSubscribed ? Text("Manage subscription") : Text("Finn Free"))
+        .accessibilityIdentifier("account.subscription")
+        .sheet(isPresented: $showsPlans) {
+            PaywallView(back: {}, next: {
+                showsPlans = false
+                Task { await access.purchased() }
+            }, skip: {
+                showsPlans = false
+            }, context: .settings)
+            .tint(HomeStyle.accent)
+            .presentationDragIndicator(.visible)
+            .presentationBackground(HomeStyle.background)
+        }
+        .manageSubscriptionsSheet(isPresented: $managesSubscription)
+        .task(id: managesSubscription) {
+            if !managesSubscription { await access.refresh() }
+        }
+    }
+}
+
 /// The plan offer, as in the design (04-Subscription): Finn Coach+ weekly or annual in one pink
 /// outline, the two-week free trial and its terms in a second one.
 /// Choosing a plan brings Subscribe in, which opens the App Store purchase sheet for it
@@ -29,6 +76,7 @@ struct PaywallView: View {
     enum Context: Equatable {
         /// the last step of the onboarding, after the plan summary
         case onboarding
+        case settings
         /// a new workout was refused; `next` is when the next free one opens
         case freeWorkoutUsed(next: Date?)
     }
@@ -52,6 +100,7 @@ struct PaywallView: View {
     /// counts the purchases, for the success haptic
     @State private var purchases = 0
     @Environment(\.purchase) private var purchase
+    @Environment(\.finnSelectionFill) private var selectionFill
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { AppMotion.reduces(systemReduceMotion) }
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -62,10 +111,11 @@ struct PaywallView: View {
     private static let privacyURL = URL(string: "https://james8464.github.io/finn/privacy.html")!
 
     private enum Notice {
-        case unavailable, nothingToRestore, trialUsed
+        case unavailable, nothingToRestore, trialUsed, pending
 
         var title: String {
             switch self {
+            case .pending: String(localized: "Purchase pending")
             case .unavailable: String(localized: "Purchase unavailable")
             case .nothingToRestore: String(localized: "Nothing to restore")
             case .trialUsed: String(localized: "Free trial already used")
@@ -74,6 +124,7 @@ struct PaywallView: View {
 
         var message: String {
             switch self {
+            case .pending: String(localized: "Finn Coach+ will unlock when the App Store confirms your purchase.")
             case .unavailable: String(localized: "The App Store can't be reached right now. Try again later.")
             case .nothingToRestore: String(localized: "No Finn Coach+ subscription was found for this Apple Account.")
             case .trialUsed:
@@ -123,6 +174,7 @@ struct PaywallView: View {
                 .padding(.bottom, OnboardingMetrics.bottomInset)
         }
         .disabled(isBusy)
+        .interactiveDismissDisabled(context == .onboarding || isBusy)
         .finnFeedback(.success, trigger: purchases)
         .task { await loadProducts() }
         .alert(notice?.title ?? "", isPresented: Binding(get: { notice != nil },
@@ -168,6 +220,7 @@ struct PaywallView: View {
 
     private var title: String {
         switch context {
+        case .settings: String(localized: "Your subscription")
         case .onboarding: String(localized: "Your plan is ready.")
         case .freeWorkoutUsed: String(localized: "You've used your free workout.")
         }
@@ -178,6 +231,8 @@ struct PaywallView: View {
         switch context {
         case .onboarding:
             return String(localized: "Finn can't wait to coach you.")
+        case .settings:
+            return String(localized: "Choose a plan or restore a purchase.")
         case .freeWorkoutUsed(let next?):
             let day = next.formatted(.dateTime.weekday(.wide).day().month(.wide))
             return String(localized: "Your next free workout: \(day).")
@@ -211,8 +266,9 @@ struct PaywallView: View {
             if !hasLoadedProducts && !usesDemoPurchase {
                 ProgressView("Checking available plans")
                     .frame(maxWidth: .infinity)
-            } else {
+            } else if let termsText {
                 Text(termsText)
+                    .accessibilityIdentifier("plan.terms")
                     .font(.footnote)
                     .foregroundStyle(HomeStyle.supportingText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -241,7 +297,7 @@ struct PaywallView: View {
     /// show their price at the right, the trial under its name
     private func planRow(_ rowPlan: CoachPlan) -> some View {
         let selected = plan == rowPlan
-        let unavailable = hasLoadedProducts && !offerIsAvailable(rowPlan)
+        let unavailable = !offerIsAvailable(rowPlan)
         let shape = RoundedRectangle(cornerRadius: Self.rowRadius, style: .continuous)
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: OnboardingMetrics.titleSpacing))
@@ -291,7 +347,7 @@ struct PaywallView: View {
         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
             .font(.title3)
             .symbolRenderingMode(.palette)
-            .foregroundStyle(selected ? Color.black : Self.ring, DashboardStyle.accent)
+            .foregroundStyle(selected ? Color.black : Self.ring, selectionFill)
             .accessibilityHidden(true)
     }
 
@@ -335,9 +391,17 @@ struct PaywallView: View {
         }
     }
 
-    /// the trial's terms, the same whichever plan is chosen: nothing today, then the yearly price
-    private var termsText: String {
-        String(localized: "\(freeToday) today. After 2 weeks, \(price(.trial))/year. Renews automatically. Cancel in Settings at least 24 hours before renewal. Eligible subscribers only.")
+    /// Show what's due for the selected plan. Never promise a trial when it's unavailable.
+    private var termsText: String? {
+        switch plan {
+        case .weekly:
+            return String(localized: "\(price(.weekly)) charged today, then weekly. Renews automatically. Cancel in Settings at least 24 hours before renewal.")
+        case .annual:
+            return String(localized: "\(price(.annual)) charged today, then yearly. Renews automatically. Cancel in Settings at least 24 hours before renewal.")
+        case .trial, nil:
+            guard offerIsAvailable(.trial) else { return nil }
+            return String(localized: "\(freeToday) today. After 2 weeks, \(price(.trial))/year. Renews automatically. Cancel in Settings at least 24 hours before renewal. Eligible subscribers only.")
+        }
     }
 
     private var links: some View {
@@ -351,11 +415,10 @@ struct PaywallView: View {
     }
 
     @ViewBuilder private func linkItems(separated: Bool) -> some View {
-        if hasPurchasableOffers || usesDemoPurchase {
-            Button { Task { await restore() } } label: { target("Restore purchases") }
-                .accessibilityIdentifier("plan.restore")
-            if separated { Text(verbatim: "·").accessibilityHidden(true) }
-        }
+        // An existing subscription can still be restored if the catalog request fails.
+        Button { Task { await restore() } } label: { target("Restore purchases") }
+            .accessibilityIdentifier("plan.restore")
+        if separated { Text(verbatim: "·").accessibilityHidden(true) }
         Link(destination: Self.termsURL) { target("Terms") }
         if separated { Text(verbatim: "·").accessibilityHidden(true) }
         Link(destination: Self.privacyURL) { target("Privacy") }
@@ -472,7 +535,7 @@ struct PaywallView: View {
     }
 
     /// the free trial the texts describe: one period of two weeks, free
-    private static func isTwoWeekFreeTrial(_ offer: Product.SubscriptionOffer) -> Bool {
+    static func isTwoWeekFreeTrial(_ offer: Product.SubscriptionOffer) -> Bool {
         let period = offer.period
         let twoWeeks = (period.unit == .week && period.value == 2) || (period.unit == .day && period.value == 14)
         return offer.paymentMode == .freeTrial && offer.periodCount == 1 && twoWeeks
@@ -527,18 +590,24 @@ struct PaywallView: View {
         }
         #endif
         if products[plan.productID] == nil { await loadProducts() }
-        guard let product = products[plan.productID] else {
+        guard offerIsAvailable(plan), let product = products[plan.productID] else {
             notice = .unavailable
             return
         }
-        if plan == .trial, let subscription = product.subscription,
-           !(await subscription.isEligibleForIntroOffer) {
-            // the trial was offered from an earlier answer: take it away, and say why nothing happened
-            eligibleForFreeTrial = false
-            trialAlreadyUsed = true
-            withAnimation(reduceMotion ? nil : HomeStyle.spring) { self.plan = nil }
-            notice = .trialUsed
-            return
+        if plan == .trial {
+            guard let subscription = product.subscription,
+                  let offer = subscription.introductoryOffer, Self.isTwoWeekFreeTrial(offer) else {
+                notice = .unavailable
+                return
+            }
+            guard await subscription.isEligibleForIntroOffer else {
+                // The account used the trial since the plans loaded.
+                eligibleForFreeTrial = false
+                trialAlreadyUsed = true
+                withAnimation(reduceMotion ? nil : HomeStyle.spring) { self.plan = nil }
+                notice = .trialUsed
+                return
+            }
         }
         do {
             switch try await purchase(product) {
@@ -548,11 +617,15 @@ struct PaywallView: View {
                 next()
             case .success(.unverified):
                 notice = .unavailable
-            case .userCancelled, .pending:
+            case .pending:
+                notice = .pending
+            case .userCancelled:
                 break
             @unknown default:
-                break
+                notice = .unavailable
             }
+        } catch StoreKitError.userCancelled {
+            return
         } catch {
             notice = .unavailable
         }
@@ -565,6 +638,8 @@ struct PaywallView: View {
         defer { isBusy = false }
         do {
             try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            return
         } catch {
             notice = .unavailable
             return

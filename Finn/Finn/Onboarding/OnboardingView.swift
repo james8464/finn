@@ -249,7 +249,7 @@ struct OnboardingView: View {
     /// Continue: Finn answers the choice first, then the next screen comes by itself. Tapping
     /// again while Finn speaks moves on at once
     private func advance() {
-        guard reaction == nil, let line = finnLine else {
+        guard reactionTask == nil, let line = finnLine else {
             goToNextStep()
             return
         }
@@ -257,6 +257,7 @@ struct OnboardingView: View {
     }
 
     private func react(with line: String) async {
+        guard !Task.isCancelled else { return }
         let fade = Animation.easeInOut(duration: Self.lineFade)
         if reduceMotion {
             withAnimation(fade) { reaction = Reaction(line: line, speaks: true) }
@@ -449,109 +450,6 @@ struct OnboardingView: View {
             CoachChoiceView(selection: $profile.coach)
         }
     }
-
-    // MARK: Out of the flow
-    // Exercises, Spoken feedback and Camera setup left the onboarding; they stay here, with the
-    // answers they save, until favourite exercises move to Options
-
-    private var exercisesPage: some View {
-        page(String(localized: "Exercises"),
-             String(localized: "Favorites appear first in Workout.")) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 2), spacing: 10) {
-                ForEach(ExerciseKind.allCases, id: \.self) { kind in
-                    ExerciseTile(kind: kind,
-                                 rank: profile.favouriteExercises.firstIndex(of: kind).map { $0 + 1 }) {
-                        if let index = profile.favouriteExercises.firstIndex(of: kind) {
-                            profile.favouriteExercises.remove(at: index)
-                        } else {
-                            profile.favouriteExercises.append(kind)
-                        }
-                    }
-                    .accessibilityIdentifier("onboarding.exercise.\(kind.rawValue)")
-                }
-            }
-            .finnFeedback(.selection, trigger: profile.favouriteExercises)
-        }
-    }
-
-    private var voicePage: some View {
-        page(String(localized: "Spoken feedback"),
-             String(localized: "Hear the countdown, rep count and live observations.")) {
-            VStack(alignment: .leading, spacing: 14) {
-                Toggle(isOn: $profile.speaksLive) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Say reps aloud").font(.headline)
-                    }
-                }
-                .tint(Color(uiColor: .systemGreen))
-                .accessibilityIdentifier("onboarding.speaksLive")
-                .optionCard()
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-                    : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
-                layout {
-                    Image(systemName: "airpods.pro")
-                        .font(.system(size: 22))
-                        .frame(width: 32)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Headphones").font(.headline)
-                        Text("Audio plays through connected headphones or the iPhone speaker.")
-                            .font(.subheadline)
-                            .foregroundStyle(HomeStyle.supportingText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .optionCard()
-            }
-        }
-    }
-
-    private var placementPage: some View {
-        page(String(localized: "Camera setup"),
-             String(localized: "Keep the phone upright on a stable support.")) {
-            VStack(alignment: .leading, spacing: 14) {
-                // always a standing figure: the point is the whole body in the frame
-                PlacementScene(kind: .bodyweightSquat)
-                    .frame(height: 210)
-                    .accessibilityIdentifier("onboarding.placementScene")
-                VStack(alignment: .leading, spacing: 12) {
-                    placementRow("rectangle.portrait.and.arrow.right", String(localized: "From the side"),
-                                 String(localized: "Your profile faces the camera. From the front, Finn still counts your reps, but posture advice needs your side."))
-                    placementRow("arrow.up.and.down", String(localized: "At hip height"),
-                                 String(localized: "Place the camera near hip height."))
-                    placementRow("figure.walk", String(localized: "A few steps away"),
-                                 Locale.current.measurementSystem == .us
-                                     ? String(localized: "About seven to ten feet. Walk back to your iPhone to end the set.")
-                                     : String(localized: "Two to three meters. Walk back to your iPhone to end the set."))
-                    placementRow("person.crop.rectangle", String(localized: "Whole body in the frame"),
-                                 String(localized: "Head and feet both visible, with a bit of room above and below."))
-                }
-                .optionCard()
-                Label("The camera is asked for when you start your first set, not now.", systemImage: "camera")
-                    .font(.footnote)
-                    .foregroundStyle(HomeStyle.supportingText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func placementRow(_ symbol: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: symbol)
-                .font(.system(size: 20))
-                .frame(width: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail)
-                    .font(.subheadline)
-                    .foregroundStyle(HomeStyle.supportingText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
 }
 
 /// one answer: an anthracite card with an empty circle on the left. Chosen, the circle fills pink
@@ -562,6 +460,7 @@ private struct ChoiceCard: View {
     let detail: String?
     let selected: Bool
     let tap: () -> Void
+    @Environment(\.finnSelectionFill) private var selectionFill
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { AppMotion.reduces(systemReduceMotion) }
 
@@ -619,7 +518,7 @@ private struct ChoiceCard: View {
         let tint = selected ? DashboardStyle.accent : Self.ring
         return ZStack {
             Circle().strokeBorder(tint, lineWidth: Self.ringWidth)
-            Circle().fill(tint)
+            Circle().fill(selectionFill)
                 .opacity(selected ? 1 : 0)
             Image(systemName: "checkmark")
                 .resizable()
@@ -631,142 +530,5 @@ private struct ChoiceCard: View {
         }
         .frame(width: Self.circle, height: Self.circle)
         .accessibilityHidden(true)
-    }
-}
-
-/// one exercise as a small dark camera card, numbered once picked
-private struct ExerciseTile: View {
-    let kind: ExerciseKind
-    let rank: Int?
-    let tap: () -> Void
-    @ScaledMetric(relativeTo: .footnote) private var rankSize = 26.0
-
-    var body: some View {
-        Button(action: tap) {
-            VStack(alignment: .leading, spacing: 8) {
-                ZStack(alignment: .topTrailing) {
-                    ExerciseFigureView(kind: kind)
-                        .frame(height: 110)
-                    if let rank {
-                        Text("\(rank)")
-                            .font(.footnote.weight(.bold))
-                            .foregroundStyle(.black)
-                            .frame(width: rankSize, height: rankSize)
-                            .background(.white, in: Circle())
-                            .padding(6)
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                }
-                Text(kind.chipName)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                LinearGradient(colors: [HomeStyle.cameraTop, HomeStyle.cameraBottom],
-                               startPoint: .top, endPoint: .bottom),
-                in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(rank == nil ? .white.opacity(0.08) : .white, lineWidth: rank == nil ? 1 : 2))
-            .environment(\.colorScheme, .dark)
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(kind.definition.copy.name)
-        .accessibilityValue(rank.map { "Picked, number \($0)" } ?? "Not picked")
-        .accessibilityAddTraits(rank == nil ? [] : .isSelected)
-    }
-}
-
-/// the placement drawing: an iPhone standing at hip height on the left, the person a few steps away
-/// on the right, a dotted line between them at hip height, and the camera's field of view
-struct PlacementScene: View {
-    let kind: ExerciseKind
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    private var reduceMotion: Bool { AppMotion.reduces(systemReduceMotion) }
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
-            let seconds = timeline.date.timeIntervalSinceReferenceDate
-            let pulse = reduceMotion ? 1 : 0.55 + 0.45 * (1 + sin(2 * .pi * seconds / 1.8)) / 2
-            ZStack(alignment: .bottom) {
-                Canvas { context, size in
-                    draw(in: &context, size: size, pulse: pulse)
-                }
-                HStack(alignment: .bottom) {
-                    Spacer()
-                    // the figure's own floor (about 16 pt above its frame) sits on the scene's floor
-                    ExerciseFigureView(kind: kind)
-                        .frame(width: 150, height: 160)
-                        .padding(.trailing, 12)
-                        .padding(.bottom, 18)
-                }
-            }
-            .padding(14)
-            .background(
-                LinearGradient(colors: [HomeStyle.cameraTop, HomeStyle.cameraBottom],
-                               startPoint: .top, endPoint: .bottom),
-                in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(.white.opacity(0.08), lineWidth: 1))
-            .environment(\.colorScheme, .dark)
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Drawing: the iPhone stands at hip height a few steps from the person, filming from the side.")
-        .accessibilityAddTraits(.isImage)
-    }
-
-    private func draw(in context: inout GraphicsContext, size: CGSize, pulse: Double) {
-        let floorY = size.height - 34
-        let white = Color.white
-
-        // the floor
-        var floor = Path()
-        floor.move(to: CGPoint(x: 10, y: floorY))
-        floor.addLine(to: CGPoint(x: size.width - 10, y: floorY))
-        context.stroke(floor, with: .color(white.opacity(0.18)), lineWidth: 1)
-
-        // the iPhone, standing upright, its height about a hip
-        let phoneHeight: CGFloat = 54
-        let phone = CGRect(x: 26, y: floorY - phoneHeight, width: 26, height: phoneHeight)
-        let body = RoundedRectangle(cornerRadius: 5, style: .continuous).path(in: phone)
-        context.fill(body, with: .color(white.opacity(0.12)))
-        context.stroke(body, with: .color(white), lineWidth: 2)
-        // the camera, blinking softly
-        let lens = CGPoint(x: phone.maxX - 1, y: phone.minY + 10)
-        let ring = Path(ellipseIn: CGRect(x: lens.x - 5, y: lens.y - 5, width: 10, height: 10))
-        context.fill(ring, with: .color(white.opacity(0.25 + 0.6 * pulse)))
-
-        // the field of view, towards the person
-        var cone = Path()
-        cone.move(to: lens)
-        cone.addLine(to: CGPoint(x: size.width - 18, y: 22))
-        cone.move(to: lens)
-        cone.addLine(to: CGPoint(x: size.width - 18, y: floorY - 4))
-        context.stroke(cone, with: .color(white.opacity(0.22)),
-                       style: StrokeStyle(lineWidth: 1, dash: [3, 5]))
-
-        // the hip line, from the lens across the floor: "at hip height"
-        var hipLine = Path()
-        hipLine.move(to: CGPoint(x: phone.maxX + 8, y: lens.y))
-        hipLine.addLine(to: CGPoint(x: size.width - 150, y: lens.y))
-        context.stroke(hipLine, with: .color(white.opacity(0.5)),
-                       style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 6]))
-
-        // the distance, written under the floor
-        // illustration labels share fixed geometry; the accessible description and
-        // placement instructions below provide the scalable text
-        let text = Text("2 to 3 m").font(.system(size: 12, weight: .semibold)).foregroundStyle(white.opacity(0.8))
-        context.draw(context.resolve(text), at: CGPoint(x: (phone.maxX + size.width - 150) / 2, y: floorY + 16))
-        var arrow = Path()
-        arrow.move(to: CGPoint(x: phone.maxX + 6, y: floorY + 16))
-        arrow.addLine(to: CGPoint(x: (phone.maxX + size.width - 150) / 2 - 34, y: floorY + 16))
-        arrow.move(to: CGPoint(x: (phone.maxX + size.width - 150) / 2 + 34, y: floorY + 16))
-        arrow.addLine(to: CGPoint(x: size.width - 150, y: floorY + 16))
-        context.stroke(arrow, with: .color(white.opacity(0.4)), lineWidth: 1)
-
-        // "Side view" label at the top left
-        let label = Text("Side view · hip height").font(.system(size: 13, weight: .semibold)).foregroundStyle(white)
-        context.draw(context.resolve(label), at: CGPoint(x: 14, y: 12), anchor: .topLeading)
     }
 }

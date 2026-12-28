@@ -52,6 +52,10 @@ final class WorkoutAccess: WorkoutStartGate {
         rule = FreeWorkoutRule(lastFreeWorkout: preferences.lastFreeWorkout)
     }
 
+    deinit {
+        updates?.cancel()
+    }
+
     /// when the next free workout opens; nil while one is free
     var nextFreeWorkout: Date? {
         rule.allowsFreeWorkout(at: .now) ? nil : rule.nextFreeWorkout()

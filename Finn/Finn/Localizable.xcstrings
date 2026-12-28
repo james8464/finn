@@ -1,6 +1,54 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Finn Coach+ will unlock when the App Store confirms your purchase.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Finn Coach+ will unlock when the App Store confirms your purchase." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Finn Coach+ sera activé dès que l’App Store aura confirmé ton achat." } }
+      }
+    },
+    "Purchase pending": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Purchase pending" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Achat en attente" } }
+      }
+    },
+    "Stop the exercise and speak with a healthcare professional. Finn can’t assess pain or injury.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Stop the exercise and speak with a healthcare professional. Finn can’t assess pain or injury." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Arrête l’exercice et consulte un professionnel de santé. Finn ne peut pas évaluer une douleur ou une blessure." } }
+      }
+    },
+    "Measured from one camera view. This is not a full technique assessment.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Measured from one camera view. This is not a full technique assessment." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Mesure depuis un seul angle de vue. Ce résultat ne constitue pas une évaluation complète de ta technique." } }
+      }
+    },
+    "Choose a plan or restore a purchase.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose a plan or restore a purchase." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Choisis une formule ou restaure un achat." } }
+      }
+    },
+    "Your subscription": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your subscription" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ton abonnement" } }
+      }
+    },
+    "Manage subscription": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Manage subscription" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Gérer l’abonnement" } }
+      }
+    },
+    "Finn Coach+": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Finn Coach+" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Finn Coach+" } }
+      }
+    },
     "": {
       "localizations": {}
     },
@@ -446,8 +494,13 @@
       }
     },
     "%@ charged today, then weekly. Renews automatically. Cancel in Settings at least 24 hours before renewal.": {
-      "extractionState": "stale",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ charged today, then weekly. Renews automatically. Cancel in Settings at least 24 hours before renewal."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -463,8 +516,13 @@
       }
     },
     "%@ charged today, then yearly. Renews automatically. Cancel in Settings at least 24 hours before renewal.": {
-      "extractionState": "stale",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ charged today, then yearly. Renews automatically. Cancel in Settings at least 24 hours before renewal."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -16910,6 +16968,7 @@
     },
     "No video is saved": {
       "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No video is saved" } },
         "en-GB": {
           "stringUnit": {
             "state": "translated",
@@ -33088,6 +33147,7 @@
     },
     "Finn Free": {
       "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Finn Free" } },
         "en-GB": {
           "stringUnit": {
             "state": "translated",

@@ -39,7 +39,7 @@ nonisolated enum SetShareSummary {
                 )
         }
         lines
-            .append(String(localized: "Measured from one side camera view; not a full technique assessment."))
+            .append(String(localized: "Measured from one camera view. This is not a full technique assessment."))
         lines.append(String(localized: "No video is included."))
         return lines.joined(separator: "\n")
     }
