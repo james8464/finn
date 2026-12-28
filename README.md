@@ -39,7 +39,7 @@ Choose one of six exercises:
 
 On the setup screen, use the plus button in the toolbar to create a workout. Start a set has its own row at the bottom. You can start and stop a set yourself or let Finn do it hands-free. The camera preview shows which joints Finn can see. The live counter names the exercise in English or French as the count changes. You can hear rep counts and observations through your usual audio output. If several reps register at once, the iPhone and Watch give the technique cue first.
 
-Live counts are provisional. Finn withdraws the current cue when tracking becomes unreliable. A retake clears the live count, explains what Finn could track and leaves the set out of History.
+Live counts are provisional. Finn withdraws the current cue when tracking becomes unreliable. A retake clears the live count, explains what Finn could track and leaves the set out of History. A suggestion to try a different exercise requires matching posture or angle evidence and at least two measured reps.
 
 Tap **Stop set** to see the result. From there you can repeat the set, continue a guided workout or tap **Done** to finish.
 

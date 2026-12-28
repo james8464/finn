@@ -138,6 +138,9 @@ final class ExerciseOptionsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(
             format: "label CONTAINS %@", "wrist was hardest to see"
         )).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS %@", "Finn counted"
+        )).firstMatch.exists, "A push-up with hidden wrists is not evidence of a squat set")
         XCTAssertFalse(app.staticTexts["6 measured reps"].exists)
     }
 

@@ -715,26 +715,36 @@ final class WorkoutSessionModel {
         case .reject(.missingJoints), .reject(.lowConfidence): break
         default: return nil
         }
-        var best: (kind: ExerciseKind, reps: Int)?
-// only exercises of the same kind of setup: a bar exercise counts the shoulders' rise, which a
-        // squat or push-up also shows, so floor and bar exercises never suggest each other.
-        func hangs(_ definition: ExerciseDefinition) -> Bool {
-            if case .verticalRise = definition.signal { return true }
+        // Hip travel alone can count a plank as squats. Confirm the movement before
+        // interpreting it as a different exercise, even when automatic switching is off.
+        let candidate: ExerciseKind
+        if case .recognized(let kind, _) = AngleRecognizer.recognise(frames, using: AngleRuleClassifier()) {
+            candidate = kind
+        } else {
+            // When the legs are out of shot the angle recognizer has no full-body windows.
+            // Clear plank posture plus measured elbow bends can still identify a push-up.
+            guard chosen != .pushUp, !frames.isEmpty else { return nil }
+            let planks = frames.count { frame in
+                frame.athleteVisible && (StartReadiness.isStartingPosture(frame, definition: .pushUp, side: .left)
+                    || StartReadiness.isStartingPosture(frame, definition: .pushUp, side: .right))
+            }
+            guard Double(planks) >= Double(frames.count) * EvidenceRubric.minimumCoverage else { return nil }
+            candidate = .pushUp
+        }
+        func hangs(_ kind: ExerciseKind) -> Bool {
+            if case .verticalRise = kind.definition.signal { return true }
             return false
         }
-        let hanging = hangs(chosen.definition)
-        for kind in ExerciseKind.allCases where kind != chosen && hangs(kind.definition) == hanging {
-            let definition = kind.definition
-            let window = SetWindow.active(frames, requirement: definition.evidence)
-            guard case .analyzed(let analysis) = ExerciseAnalyzer.analyseWithDiagnostics(
-                window, as: definition, viewCheck: .ignore, trimsToSet: false).outcome,
-                analysis.reps.count >= 2, analysis.reps.count > (best?.reps ?? 0) else { continue }
-            best = (kind, analysis.reps.count)
-        }
-        guard let best else { return nil }
-        let name = best.kind.definition.copy.name
+        guard candidate != chosen, hangs(candidate) == hangs(chosen) else { return nil }
+        let definition = candidate.definition
+        let (outcome, diagnostics) = ExerciseAnalyzer.analyseWithDiagnostics(
+            frames, as: definition, viewCheck: .ignore
+        )
+        guard case .analyzed(let analysis) = outcome, analysis.reps.count >= 2,
+              diagnostics?.partialVisibility == nil else { return nil }
+        let name = definition.copy.name
         let lowercased = name.lowercased(), chosenName = chosen.definition.copy.name
-        return String(localized: "Finn counted \(best.reps) \(lowercased)s in this set, but \(chosenName) was chosen. ")
+        return String(localized: "Finn counted \(analysis.reps.count) \(lowercased)s in this set, but \(chosenName) was chosen. ")
             + String(localized: "If you did \(lowercased)s, choose \(name) on the first screen and retake the set.")
     }
 
