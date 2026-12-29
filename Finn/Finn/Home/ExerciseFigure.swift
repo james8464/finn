@@ -145,7 +145,7 @@ nonisolated struct ExerciseFigure {
     static let bones: [(Joint, Joint)] = [
         (.backToe, .backAnkle), (.backAnkle, .backKnee), (.backKnee, .hip),
         (.heel, .toe), (.heel, .ankle), (.ankle, .knee), (.knee, .hip), (.hip, .shoulder),
-        (.shoulder, .elbow), (.elbow, .wrist),
+        (.shoulder, .elbow), (.elbow, .wrist), (.shoulder, .head),
     ]
 
     /// the line Finn's camera judges this movement against: a vertical line over the midfoot,
@@ -222,6 +222,9 @@ struct ExerciseFigureView: View {
     private let period = 3.2
 
     var body: some View {
+        // The five sample poses used to frame the drawing are constant throughout the rep.
+        let figure = ExerciseFigure(kind: kind)
+        let box = figure.bounds()
         TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion || !animates)) { timeline in
             let seconds = timeline.date.timeIntervalSinceReferenceDate
             // down slowly, hold, then back up; still at the bottom when motion is reduced
@@ -229,7 +232,7 @@ struct ExerciseFigureView: View {
             // the finn bob sways a little, like a real one
             let sway = reduceMotion || !animates ? 0 : sin(2 * .pi * seconds / 2.6) * 1.2
             Canvas { context, size in
-                draw(in: &context, size: size, phase: phase, swayDegrees: sway)
+                draw(figure, in: &context, box: box, size: size, phase: phase, swayDegrees: sway)
             }
         }
         .accessibilityElement()
@@ -237,9 +240,8 @@ struct ExerciseFigureView: View {
         .accessibilityAddTraits(.isImage)
     }
 
-    private func draw(in context: inout GraphicsContext, size: CGSize, phase: Double, swayDegrees: Double) {
-        let figure = ExerciseFigure(kind: kind)
-        let box = figure.bounds()
+    private func draw(_ figure: ExerciseFigure, in context: inout GraphicsContext, box: CGRect,
+                      size: CGSize, phase: Double, swayDegrees: Double) {
         let inset: CGFloat = 14
         let room = CGRect(x: inset, y: inset, width: size.width - 2 * inset, height: size.height - 2 * inset)
         let scale = min(room.width / box.width, room.height / box.height)
@@ -303,7 +305,7 @@ struct ExerciseFigureView: View {
 
         let bodyColour = figureColour ?? lineColour
         let pose = figure.pose(at: phase)
-        for (a, b) in ExerciseFigure.bones + [(.shoulder, .head)] {
+        for (a, b) in ExerciseFigure.bones {
             guard let p = pose[a], let q = pose[b] else {
                 continue
             }

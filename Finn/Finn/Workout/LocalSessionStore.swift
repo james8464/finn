@@ -9,8 +9,11 @@ nonisolated enum SessionStoreError: Error, Equatable {
 
 nonisolated protocol SessionStoring {
     func load() throws -> [WorkoutSessionSummary]
-    func save(_ session: WorkoutSessionSummary) throws
-    func delete(id: UUID) throws
+    /// Return the committed history so consumers can use it without another disk read.
+    @discardableResult
+    func save(_ session: WorkoutSessionSummary) throws -> [WorkoutSessionSummary]
+    @discardableResult
+    func delete(id: UUID) throws -> [WorkoutSessionSummary]
     func deleteAll() throws
     func recoverCorruptStore() throws -> URL
 }
@@ -68,9 +71,12 @@ nonisolated enum FinnDataMigration {
     }
 }
 
-nonisolated struct LocalSessionStore: SessionStoring {
+nonisolated final class LocalSessionStore: SessionStoring {
     let url: URL
     private let removeItem: (URL) throws -> Void
+    /// Keep one validated snapshot per store. Always read the protected file first.
+    /// Byte equality avoids decoding thousands of unchanged sets or trusting a timestamp.
+    private var snapshot: (data: Data, sessions: [WorkoutSessionSummary])?
 
     init(
         url: URL? = nil,
@@ -85,9 +91,12 @@ nonisolated struct LocalSessionStore: SessionStoring {
     func load() throws -> [WorkoutSessionSummary] {
         try protectExistingHistory()
         guard FileManager.default.fileExists(atPath: url.path) else {
+            snapshot = nil
             return []
         }
         let data = try Data(contentsOf: url)
+        if let snapshot, snapshot.data == data { return snapshot.sessions }
+        snapshot = nil
         do {
             let sessions = try JSONDecoder().decode([WorkoutSessionSummary].self, from: data)
             guard
@@ -95,13 +104,15 @@ nonisolated struct LocalSessionStore: SessionStoring {
                 sessions.allSatisfy(Self.isValid) else {
                 throw SessionStoreError.corrupted
             }
+            snapshot = (data, sessions)
             return sessions
         } catch {
             throw SessionStoreError.corrupted
         }
     }
 
-    func save(_ session: WorkoutSessionSummary) throws {
+    @discardableResult
+    func save(_ session: WorkoutSessionSummary) throws -> [WorkoutSessionSummary] {
         guard Self.isValid(session) else {
             throw SessionStoreError.invalidSession
         }
@@ -112,14 +123,18 @@ nonisolated struct LocalSessionStore: SessionStoring {
             sessions.append(session)
         }
         try write(sessions)
+        return sessions
     }
 
-    func delete(id: UUID) throws {
+    @discardableResult
+    func delete(id: UUID) throws -> [WorkoutSessionSummary] {
         let remaining = try load().filter { $0.id != id }
         try write(remaining)
+        return remaining
     }
 
     func deleteAll() throws {
+        snapshot = nil
         let directory = url.deletingLastPathComponent()
         guard FileManager.default.fileExists(atPath: directory.path) else {
             return
@@ -164,6 +179,7 @@ nonisolated struct LocalSessionStore: SessionStoring {
             URLFileProtection.complete,
             forKey: .fileProtectionKey
         )
+        snapshot = (data, sessions)
     }
 
     /// JSON can decode successfully and still contain impossible measurements or duplicate IDs.

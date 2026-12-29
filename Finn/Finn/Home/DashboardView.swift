@@ -92,7 +92,7 @@ struct DashboardView: View {
         if isPreview {
             return "12"
         }
-        let best = history.flatMap(\.sets).filter { $0.exercise == exercise }
+        let best = history.lazy.flatMap(\.sets).filter { $0.exercise == exercise }
             .map { $0.analysis.reps.count }.max()
         return best.map(String.init) ?? "—"
     }
@@ -106,10 +106,6 @@ struct DashboardView: View {
         }
         let seconds = Int(workout.activeDuration)
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
-    }
-
-    private var postureEvidence: PostureGuideEvidence {
-        PostureGuideEvidence.make(for: exercise, history: history)
     }
 
     var body: some View {
@@ -149,14 +145,16 @@ struct DashboardView: View {
                     spacing: DashboardStyle.cardSpacing
                 ) {
                     card(.posture, id: "home.posture") {
+                        let postureEvidence = PostureGuideEvidence.make(for: exercise, history: history)
+                        let flagged = postureEvidence.flagged.count
                         VStack(alignment: .leading, spacing: 7) {
                             heading("Posture")
                             Text(exercise.chipName).font(.footnote).foregroundStyle(DashboardStyle.secondary)
                             Spacer(minLength: 12)
                             if !postureEvidence.measurements.isEmpty {
-                                Text(postureEvidence.flagged.isEmpty
+                                Text(flagged == 0
                                     ? String(localized: "No recurring issue")
-                                    : String(localized: "\(postureEvidence.flagged.count) checks to review"))
+                                    : String(localized: "\(flagged) checks to review"))
                                     .font(.subheadline.weight(.semibold))
                             } else {
                                 Text("See movement guide").font(.subheadline.weight(.semibold))

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// the chosen exercise's best set per workout as bars, and where the trend points by a chosen date
 struct StrengthSection: View {
-    let history: [WorkoutSessionSummary]
-    let exercise: ExerciseKind
+    private let trend: StrengthTrend
+    private var exercise: ExerciseKind { trend.exercise }
     @State private var horizon: ProgressHorizon = .twoWeeks
     /// the estimate on screen; nil shows the measured workouts
     @State private var projection: StrengthProjection?
@@ -19,12 +19,12 @@ struct StrengthSection: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var trend: StrengthTrend {
-        StrengthTrend.make(for: exercise, history: history)
+    init(history: [WorkoutSessionSummary], exercise: ExerciseKind) {
+        // The animation changes this view's state, not its input history.
+        trend = StrengthTrend.make(for: exercise, history: history)
     }
 
     var body: some View {
-        let trend = trend
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Best set")
@@ -197,12 +197,16 @@ struct StrengthSection: View {
                 revealed = 0
                 collapsed = false
             }
-            for index in bars(trend).indices {
+            // Grow long histories in batches. The transition should take no longer
+            // than the eight bars in the longest projection.
+            let count = next?.points.count ?? trend.points.count
+            let steps = min(count, 8)
+            for index in 0 ..< steps {
                 try? await Task.sleep(for: .milliseconds(55))
                 guard !Task.isCancelled else {
                     return
                 }
-                withAnimation(.smooth(duration: 0.26)) { revealed = index + 1 }
+                withAnimation(.smooth(duration: 0.26)) { revealed = count * (index + 1) / steps }
             }
             revealed = .max
             isAnimating = false

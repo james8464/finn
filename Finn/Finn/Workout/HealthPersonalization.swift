@@ -8,7 +8,6 @@ import Foundation
 
 /// One kind of Health data Finn may read, with the one sentence that says what it is used for.
 nonisolated enum HealthReadType: String, CaseIterable, Equatable, Sendable {
-    case heartRate
     case restingHeartRate
     case heartRateVariability
     case vo2Max
@@ -16,14 +15,11 @@ nonisolated enum HealthReadType: String, CaseIterable, Equatable, Sendable {
     case activeEnergy
     case steps
     case sleep
-    case age
     case weight
     case height
 
     var title: String {
         switch self {
-        case .heartRate:
-            String(localized: "Heart rate")
         case .restingHeartRate:
             String(localized: "Resting heart rate")
         case .heartRateVariability:
@@ -38,8 +34,6 @@ nonisolated enum HealthReadType: String, CaseIterable, Equatable, Sendable {
             String(localized: "Steps")
         case .sleep:
             String(localized: "Sleep")
-        case .age:
-            String(localized: "Age")
         case .weight:
             String(localized: "Weight")
         case .height:
@@ -50,10 +44,6 @@ nonisolated enum HealthReadType: String, CaseIterable, Equatable, Sendable {
     /// What Finn does with it, in one sentence.
     var use: String {
         switch self {
-        case .heartRate:
-            String(
-                localized: "Shows your heart rate during a set and how fast it comes down while you rest."
-            )
         case .restingHeartRate:
             String(
                 localized: "Compared with your own weekly average to see whether you seem less recovered."
@@ -72,8 +62,6 @@ nonisolated enum HealthReadType: String, CaseIterable, Equatable, Sendable {
             String(localized: "Spots a day with far more walking than usual yesterday.")
         case .sleep:
             String(localized: "Spots a short night, to suggest a lighter session.")
-        case .age:
-            String(localized: "Estimates your maximum heart rate, to say how hard a set was.")
         case .weight:
             String(localized: "Estimates the load of each rep, such as the weight a push-up lifts.")
         case .height:
@@ -91,8 +79,8 @@ nonisolated struct RecentWorkout: Equatable, Sendable {
     }
 }
 
-/// What Finn read from Health. Every value is optional: a person may have no watch, may have
-/// refused a type, or may not have entered their age or weight.
+/// What Finn read from Health. A person may have no watch, may have refused a type,
+/// or may not have entered a measurement.
 nonisolated struct HealthSnapshot: Equatable, Sendable {
     /// Latest resting heart rate from the last 24 hours, in beats per minute.
     var restingHeartRate: Double?

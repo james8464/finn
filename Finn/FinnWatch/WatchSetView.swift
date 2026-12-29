@@ -86,6 +86,17 @@ struct WatchSetView: View {
                     .monospacedDigit()
                     .accessibilityLabel("Reps counted")
                     .accessibilityValue(Text("\(state.reps) of \(target)"))
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text("\(state.reps)")
+                        .font(.system(.title, design: .rounded).weight(.semibold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    if state.reps == 1 { Text("rep") } else { Text("reps") }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Reps counted")
+                .accessibilityValue(Text("\(state.reps)"))
             }
             if !link.isLiveCapture {
                 Text("Coaching will resume when your iPhone reconnects.")

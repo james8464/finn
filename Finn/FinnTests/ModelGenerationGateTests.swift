@@ -4,6 +4,20 @@ import Testing
 
 @MainActor
 struct ModelGenerationGateTests {
+    @Test func acceptedRequestEntersTheModelBeforeYieldingTheActor() async {
+        let gate = ModelGenerationGate<Int>()
+        var started = false
+        let request = Task.immediate { @MainActor in
+            await gate.response(timeout: .seconds(1)) {
+                started = true
+                await Task.yield()
+                return 42
+            }
+        }
+        #expect(started)
+        #expect(await request.value == 42)
+    }
+
     @Test func failedRequestDoesNotBlockTheNextRequest() async {
         let gate = ModelGenerationGate<Int>()
         let failed = await gate.response(timeout: .seconds(1)) { throw Failure.unavailable }

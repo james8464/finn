@@ -551,7 +551,7 @@
 				INFOPLIST_FILE = "Finn-Info.plist";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Finn uses your camera to measure body position during a workout set on this iPhone. Video is not saved.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "During setup, Finn can import sex, height and weight into your profile. You can also share heart, activity, sleep and body data and your age to personalize rest times and workout suggestions.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "During setup, Finn can import sex, height and weight into your profile. Separately, you can share recovery, activity, sleep and body measurements for personalized rest and workout suggestions.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Finn saves each session you finish to Health as a strength training workout, with its time and measured reps, so it shows in the Fitness app.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -589,7 +589,7 @@
 				INFOPLIST_FILE = "Finn-Info.plist";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Finn uses your camera to measure body position during a workout set on this iPhone. Video is not saved.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "During setup, Finn can import sex, height and weight into your profile. You can also share heart, activity, sleep and body data and your age to personalize rest times and workout suggestions.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "During setup, Finn can import sex, height and weight into your profile. Separately, you can share recovery, activity, sleep and body measurements for personalized rest and workout suggestions.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Finn saves each session you finish to Health as a strength training workout, with its time and measured reps, so it shows in the Fitness app.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

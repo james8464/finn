@@ -118,7 +118,7 @@ final class CoachConversation {
     func send(_ text: String) async {
         let question = String(text.trimmingCharacters(in: .whitespacesAndNewlines)
             .prefix(FoundationModelsCoachPrompt.maximumQuestionCharacters))
-        guard !question.isEmpty, !isAnswering else {
+        guard !Task.isCancelled, !question.isEmpty, !isAnswering else {
             return
         }
         let earlier = messages
@@ -169,14 +169,14 @@ final class CoachConversation {
                 engine: .fallback
             ))
         }
-        if messages.count > Self.maximumMessages {
-            messages.removeSubrange(1 ... messages.count - Self.maximumMessages)
-        }
         remember()
     }
 
-    /// keeps the turns for the next launch
+    /// Keep the same bounded thread on screen and on disk, including stopped replies.
     private func remember() {
+        if messages.count > Self.maximumMessages {
+            messages.removeSubrange(1 ... messages.count - Self.maximumMessages)
+        }
         transcript?.save(Array(messages.dropFirst()))
     }
 

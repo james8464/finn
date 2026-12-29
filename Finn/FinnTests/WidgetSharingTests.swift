@@ -6,6 +6,20 @@ import WidgetKit
 
 /// What the widget reads must be exactly what the history saved, and nothing else.
 struct WidgetSharingTests {
+    @Test func relativeDatesChangeAtLocalMidnightUntilTheLabelBecomesADate() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/London"))
+        func march(_ day: Int, hour: Int = 0) throws -> Date {
+            try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: day, hour: hour)))
+        }
+        let set = try march(28, hour: 23)
+        let tomorrow = try march(29)
+        let nextDay = try march(30)
+        #expect(LastSetWidgetView.labelChanges(for: set, after: set, calendar: calendar) == [tomorrow, nextDay])
+        #expect(LastSetWidgetView.labelChanges(for: set, after: tomorrow, calendar: calendar) == [nextDay])
+        #expect(LastSetWidgetView.labelChanges(for: set, after: nextDay, calendar: calendar).isEmpty)
+    }
+
     private func sharedStore() -> (SharedSetStore, UserDefaults) {
         let defaults = UserDefaults(suiteName: "FinnWidgetTests-\(UUID().uuidString)")!
         return (SharedSetStore(defaults: defaults), defaults)

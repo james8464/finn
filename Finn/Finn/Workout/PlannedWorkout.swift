@@ -88,17 +88,14 @@ nonisolated enum WorkoutPlanner {
         // Keep only recent, trustworthy measurements for each movement. A partly visible or
         // uncertain set must not raise a prescription or unlock a difficult movement.
         var recent: [ExerciseKind: [SetSummary]] = [:]
-        var lastDates: [ExerciseKind: Date] = [:]
-        for set in history.flatMap(\.sets) where WorkoutCapacityEvidence.isCredible(set, asOf: now) {
-            lastDates[set.exercise] = max(lastDates[set.exercise] ?? .distantPast, set.capturedAt)
-            var matches = recent[set.exercise, default: []]
-            matches.append(set)
-            matches.sort { $0.capturedAt > $1.capturedAt }
-            recent[set.exercise] = Array(matches.prefix(3))
+        for session in history {
+            for set in session.sets where WorkoutCapacityEvidence.isCredible(set, asOf: now) {
+                recent[set.exercise, default: []].keepNewest(set, limit: 3)
+            }
         }
         let capacities = recent.mapValues { $0.map { $0.analysis.reps.count }.min() ?? 0 }
         func lastDone(_ kind: ExerciseKind) -> Date {
-            lastDates[kind] ?? .distantPast
+            recent[kind]?.first?.capturedAt ?? .distantPast
         }
         func eligible(_ kind: ExerciseKind) -> Bool {
             guard kind == .muscleUp else { return true }

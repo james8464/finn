@@ -25,6 +25,7 @@ struct SetShareSummaryTests {
         #expect(text.contains("Keep a steady pace."))
         #expect(text.contains("No video is included."))
         #expect(text.contains("not a full technique assessment"))
+        #expect(!text.contains("side camera view"))
     }
 
     @Test func dismissedObservationIsNotShared() {

@@ -14,7 +14,7 @@ import Foundation
                 return store
             }
             for session in sample() {
-                try? store.save(session)
+                _ = try? store.save(session)
             }
             return store
         }

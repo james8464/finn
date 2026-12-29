@@ -264,7 +264,7 @@ nonisolated struct LiveSetMonitor {
     private(set) var sawFasterRep = false
     /// The latest analysis measured the set so far. Right after a gap it may refuse it for a while
     /// (coverage under 80%); reps done then are counted once it measures again.
-    private var analysisAccepted = false
+    private(set) var analysisAccepted = false
     /// The latest analysis ended partway through a movement: a slow rep is under way, not idleness.
     private var midMovement = false
     private var lastAnalysisTime = -Double.infinity
@@ -321,7 +321,9 @@ nonisolated struct LiveSetMonitor {
                 && diagnostics?.countedFromHips != true
                 && Self.seenFromTheSide(set)
             rangeAdviceFromSide = canCheckForm && !ViewCheck.hasSustainedTurn(during: reps, in: set)
-            if reps.count > highestSaid {
+            // Pull-up and muscle-up notes are only displayed after the set. Their
+            // checks never generate a live form cue.
+            if reps.count > highestSaid, !FormCheck.checks(for: definition.kind).isEmpty {
                 latestReview = canCheckForm
                     ? FormChecks.review(analysis, frames: set, definition: definition)
                     : FormReview()

@@ -61,6 +61,7 @@ nonisolated enum FormTrend {
     ) -> [FormTrendChange]
         where S.Element == SetSummary {
         let current = eligibleMeasurements(in: later)
+        guard !current.isEmpty else { return [] }
         var missing = Set(current.map(\.check))
         var prior: [FormCheck: FormMeasurement] = [:]
         for candidate in earlier {

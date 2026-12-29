@@ -132,6 +132,16 @@ nonisolated struct WatchMessagesTests {
         #expect(tolerant == WatchState(stage: .capturing, reps: 4))
     }
 
+    @Test func anInvalidCountOrClockCannotBreakLaterWatchUpdates() throws {
+        var message = full.message()
+        message[WatchMessageKey.reps] = Double.greatestFiniteMagnitude
+        message[WatchMessageKey.sentAt] = Double.infinity
+        let decoded = try #require(WatchState(message: message))
+        #expect(decoded.reps == 0)
+        #expect(full.isNewer(than: decoded))
+        #expect(WatchHeartRate(message: WatchHeartRate(beatsPerMinute: .nan, measuredAt: 12).message()) == nil)
+    }
+
     @Test func onlyANewerStateReplacesTheScreen() {
         var older = full
         older.sentAt = full.sentAt - 1

@@ -166,7 +166,8 @@ struct CameraStateTests {
         #expect(await iterator.next() == nil)
     }
 
-    @Test func cancellingPermissionPromptDoesNotOpenCamera() async throws {
+    @Test(arguments: [true, false])
+    func cancellingPermissionPromptDoesNotOpenCamera(granted: Bool) async throws {
         let driver = FakeCaptureDriver()
         var permissionReply: CheckedContinuation<Bool, Never>?
         let source = CameraPoseSource(authorise: {
@@ -178,7 +179,7 @@ struct CameraStateTests {
         }
         #expect(source.state == .starting)
         await source.stop()
-        permissionReply?.resume(returning: true)
+        permissionReply?.resume(returning: granted)
         do {
             _ = try await attempt.value
             Issue.record("Cancelled authorisation must not open the camera")
@@ -186,6 +187,36 @@ struct CameraStateTests {
             #expect(error == .cancelled)
         }
         #expect(driver.startCount == 0)
+    }
+
+    @Test(arguments: [true, false])
+    func lateCameraStartCannotStopARetry(succeeded: Bool) async throws {
+        let driver = FakeCaptureDriver()
+        driver.delayFirstStart = true
+        let source = CameraPoseSource(authorise: { true }, driver: driver)
+        let first = Task { try await source.start() }
+        for _ in 0 ..< 100 where driver.delayedStart == nil {
+            await Task.yield()
+        }
+        let reply = try #require(driver.delayedStart)
+        await source.stop()
+        let stream = try await source.start()
+        if succeeded {
+            reply.resume()
+        } else {
+            reply.resume(throwing: CameraCaptureError.cannotStart)
+        }
+        do {
+            _ = try await first.value
+            Issue.record("The stopped attempt should report cancellation")
+        } catch let error as CameraSourceError {
+            #expect(error == .cancelled)
+        }
+        var iterator = stream.makeAsyncIterator()
+        driver.emit(frame(time: 20))
+        #expect(await iterator.next()?.time == 0)
+        #expect(source.state == .running)
+        await source.stop()
     }
 
     @Test func secondStartDuringPermissionPromptIsRejected() async throws {
@@ -225,13 +256,19 @@ private final class FakeCaptureDriver: CameraCaptureDriving {
     let session = AVCaptureSession()
     var isAvailable = true
     var startCount = 0
+    var delayFirstStart = false
+    var delayedStart: CheckedContinuation<Void, Error>?
     private var continuation: AsyncStream<PoseFrame>.Continuation?
 
     func start() async throws -> AsyncStream<PoseFrame> {
         startCount += 1
-        return AsyncStream { continuation in
+        let stream = AsyncStream<PoseFrame> { continuation in
             self.continuation = continuation
         }
+        if delayFirstStart && startCount == 1 {
+            try await withCheckedThrowingContinuation { delayedStart = $0 }
+        }
+        return stream
     }
 
     func stop() async {

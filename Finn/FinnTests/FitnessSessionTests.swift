@@ -82,6 +82,25 @@ struct FitnessSessionTests {
         #expect(setup.model.fitnessSave?.status == .saved)
     }
 
+    @Test(arguments: [true, false])
+    func changingConsentOrDeletingDuringAuthorisationStopsExport(delete: Bool) async throws {
+        let setup = try Setup(savesToFitness: true, access: .notDetermined)
+        setup.fitness.holdsRequests = true
+        try await setup.measureASet()
+        let task = Task { await setup.model.finishSession() }
+        try await waitUntil { setup.fitness.requests == 1 }
+        if delete {
+            setup.model.deleteAllData()
+        } else {
+            setup.model.savesToFitness = false
+        }
+        setup.fitness.releaseSaves()
+        await task.value
+        #expect(setup.fitness.saveAttempts == 0)
+        #expect(setup.model.fitnessSave == nil)
+        #expect(!setup.model.leavesHealthWorkouts)
+    }
+
     /// A failed save keeps the session, says so, and a retry from History saves it once.
     @Test func aFailedSaveIsRetriedWithoutDuplicates() async throws {
         let setup = try Setup(savesToFitness: true)
@@ -559,6 +578,7 @@ private final class FakeFitnessExporter: FitnessWorkoutSaving {
     var returnsIdentifier = true
     /// Keeps saves waiting until `releaseSaves()`.
     var holdsSaves = false
+    var holdsRequests = false
     private(set) var saved: [FitnessWorkout] = []
     private(set) var saveAttempts = 0
     private(set) var authorisationReads = 0
@@ -577,6 +597,7 @@ private final class FakeFitnessExporter: FitnessWorkoutSaving {
 
     func requestAuthorization() async -> FitnessAuthorization {
         requests += 1
+        if holdsRequests { await withCheckedContinuation { held.append($0) } }
         if access == .notDetermined {
             access = grantsOnRequest
         }

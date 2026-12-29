@@ -13,7 +13,7 @@ struct DashboardActivityTests {
         calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour))!
     }
 
-    private func set(at date: Date, reps: Int) -> SetSummary {
+    private func set(at date: Date, reps: Int, range: Double = 0.4, cue: Cue? = nil) -> SetSummary {
         SetSummary(
             id: UUID(),
             sessionID: UUID(),
@@ -24,10 +24,10 @@ struct DashboardActivityTests {
                     number: $0 + 1,
                     startTime: Double($0) * 2,
                     endTime: Double($0) * 2 + 1.5,
-                    relativeRange: 0.4
+                    relativeRange: range
                 )
             }, confidence: 0.9, rubricVersion: "test"),
-            cue: nil,
+            cue: cue,
             cueResponse: .unanswered
         )
     }
@@ -41,6 +41,27 @@ struct DashboardActivityTests {
         let days = DashboardActivityDay.recent(history: [session], now: date(25), calendar: calendar)
         #expect(days.count == 7)
         #expect(days.map(\.reps) == [0, 0, 0, 0, 0, 3, 7])
+        let stats = StatsSummary(sessions: [session], calendar: calendar, now: date(25))
+        #expect(stats.dailyReps.last?.reps == 7)
+    }
+
+    @Test func statsUseBothMiddleRangesAndOnlyCountRecordedRepNumbers() throws {
+        let cue = Cue(kind: .rangeDecreased, repNumbers: [1, 1, 99], earlierMedian: 0.6, laterMedian: 0.4,
+                      observation: "Shorter", nextAction: "Match your first rep")
+        let earlier = WorkoutSessionSummary(id: UUID(), startedAt: date(20), sets: [
+            set(at: date(20), reps: 2, range: 0.25, cue: cue)
+        ])
+        let latest = WorkoutSessionSummary(id: UUID(), startedAt: date(24), sets: [
+            set(at: date(24), reps: 1, range: 0.75),
+            set(at: date(24), reps: 1, range: 1)
+        ])
+        let stats = StatsSummary(sessions: [latest, earlier], calendar: calendar, now: date(25))
+        let facts = try #require(stats.facts(for: .bodyweightSquat))
+        #expect(facts.medianRange == 0.5)
+        #expect(facts.tempo == 1.5)
+        #expect(facts.repsPerSession.map(\.reps) == [2, 2])
+        #expect(facts.bestSetDate == date(20))
+        #expect(stats.qualityPerSession.map(\.share) == [0.5, 1])
     }
 
     @Test func sevenLocalCalendarDaysSurviveTheAutumnClockChange() {

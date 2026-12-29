@@ -56,13 +56,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "During setup, Finn can import sex, height and weight into your profile. You can also share heart, activity, sleep and body data and your age to personalize rest times and workout suggestions."
+            "value" : "During setup, Finn can import sex, height and weight into your profile. Separately, you can share recovery, activity, sleep and body measurements for personalized rest and workout suggestions."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pendant la configuration, Finn peut importer ton sexe, ta taille et ton poids dans ton profil. Pour personnaliser tes temps de repos et les entraînements proposés, tu peux aussi partager tes données cardiaques, d’activité, de sommeil et de mensurations, ainsi que ton âge."
+            "value" : "Pendant la configuration, Finn peut importer ton sexe, ta taille et ton poids dans ton profil. Tu peux aussi partager tes données de récupération, d’activité et de sommeil ainsi que tes mensurations pour adapter tes temps de repos et tes séances."
           }
         }
       }

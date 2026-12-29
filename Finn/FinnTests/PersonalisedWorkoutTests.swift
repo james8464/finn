@@ -31,6 +31,15 @@ struct PersonalisedWorkoutTests {
             history: history, health: health, healthEnabled: enabled), now: now)
     }
 
+    @Test func dismissingACueKeepsRecentCapacityAndEarlierAcceptedFocusSeparate() throws {
+        let earlier = history(reps: 3, date: now.addingTimeInterval(-1_000))
+        let recent = history(reps: 10, response: .notRelevant)
+        let workout = plan(history: earlier + recent + history(reps: 10, response: .notRelevant))
+        let pushUp = try #require(workout.exercises.first { $0.exercise == .pushUp })
+        #expect(pushUp.focus == ExerciseDefinition.pushUp.copy.nextAction)
+        #expect(pushUp.reps == 6)
+    }
+
     @Test func bodyweightOnlyAndUnknownEquipmentNeverRequireABar() {
         for equipment: [TrainingEquipment] in [[], [.none], [.none, .pullUpBar]] {
             let workout = plan(profile: profile(level: .experienced, equipment: equipment),

@@ -9,11 +9,11 @@ struct PostureSection: View {
         VStack(alignment: .leading, spacing: 20) {
             MovementAnimationCard(exercise: exercise)
             MovementStepsCard(exercise: exercise)
-            PostureMomentsCard()
             MeasuredFormCard(
                 exercise: exercise,
                 evidence: PostureGuideEvidence.make(for: exercise, history: history)
             )
+            PostureMomentsCard()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("posture.guide")

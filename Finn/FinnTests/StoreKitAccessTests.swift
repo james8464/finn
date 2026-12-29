@@ -81,6 +81,9 @@ struct StoreKitAccessTests {
         }
         try #require(Set(storefront.map(\.id)) == Set(ids))
         let weekly = try #require(storefront.first { $0.id == CoachPlan.weekly.productID })
+        let trial = try #require(storefront.first { $0.id == CoachPlan.trial.productID })
+        let offer = try #require(trial.subscription?.introductoryOffer)
+        #expect(PaywallView.isTwoWeekFreeTrial(offer))
 
         let gate = access()
         #expect(await !gate.allowsNewWorkout(at: .now))
@@ -144,6 +147,20 @@ struct StoreKitAccessTests {
             #expect(await !gate.allowsNewWorkout(at: .now))
         }
         try await session.setSimulatedError(nil, forAPI: .purchase)
+
+        // A pending or declined Ask to Buy request is not an entitlement.
+        session.askToBuyEnabled = true
+        let request = try await weekly.purchase(confirmIn: scene)
+        guard case .pending = request else {
+            Issue.record("Expected Ask to Buy to remain pending")
+            return
+        }
+        #expect(await !gate.allowsNewWorkout(at: .now))
+        let pending = try #require(session.allTransactions().first { $0.pendingAskToBuyConfirmation })
+        try session.declineAskToBuyTransaction(identifier: pending.identifier)
+        #expect(await !gate.allowsNewWorkout(at: .now))
+        session.askToBuyEnabled = false
+        session.clearTransactions()
 
         // A catalog entry outside the three plans offered by Finn must not unlock Coach+.
         let other = try await session.buyProduct(identifier: "ai.mwm.build.challenge.team.08.monthly.07.ft.06.99")

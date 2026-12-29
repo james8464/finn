@@ -50,7 +50,7 @@ struct MeasuredFormCard: View {
                     Text("Try next")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(DashboardStyle.accent)
-                    Text(exercise.definition.copy.nextAction)
+                    Text(issue.focus(for: exercise.definition))
                 } else {
                     Text(exercise.definition.expectedView == .side
                         ?

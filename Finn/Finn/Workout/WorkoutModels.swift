@@ -15,6 +15,26 @@ nonisolated enum BodyJoint: String, Codable, Hashable, CaseIterable {
     case rightWrist
     /// Only used to check the chin against the hands on pull-ups.
     case nose
+
+    // The raw strings are part of the replay format. Avoid hashing those strings on
+    // every joint lookup as the live monitor revisits all frames of a set.
+    func hash(into hasher: inout Hasher) {
+        switch self {
+        case .leftHip: hasher.combine(0)
+        case .leftKnee: hasher.combine(1)
+        case .leftAnkle: hasher.combine(2)
+        case .rightHip: hasher.combine(3)
+        case .rightKnee: hasher.combine(4)
+        case .rightAnkle: hasher.combine(5)
+        case .leftShoulder: hasher.combine(6)
+        case .leftElbow: hasher.combine(7)
+        case .leftWrist: hasher.combine(8)
+        case .rightShoulder: hasher.combine(9)
+        case .rightElbow: hasher.combine(10)
+        case .rightWrist: hasher.combine(11)
+        case .nose: hasher.combine(12)
+        }
+    }
 }
 
 nonisolated struct JointPoint: Codable, Equatable {
@@ -39,8 +59,10 @@ nonisolated enum AthleteTracking: String, Codable, Equatable, Sendable {
 }
 
 nonisolated struct PoseFrame: Codable, Equatable {
+    static let maximumAspectRatio = 10.0
+
     /// Seconds since the current capture began.
-    let time: TimeInterval
+    private(set) var time: TimeInterval
     /// People Vision found in the frame, the athlete included.
     let subjectCount: Int
     /// Vision coordinates normalised to the image: x by its width, y by its height, origin at top left.
@@ -71,7 +93,7 @@ nonisolated struct PoseFrame: Codable, Equatable {
     ) {
         self.time = time
         self.subjectCount = subjectCount
-        let validGeometry = aspectRatio.isFinite && aspectRatio > 0 && aspectRatio <= 10
+        let validGeometry = aspectRatio.isFinite && aspectRatio > 0 && aspectRatio <= Self.maximumAspectRatio
         self.joints = validGeometry ? joints.filter { $0.value.isUsable } : [:]
         self.aspectRatio = aspectRatio
         self.keypoints = validGeometry && keypoints?.count == 54 && keypoints?.allSatisfy(\.isFinite) == true
@@ -115,16 +137,11 @@ nonisolated struct PoseFrame: Codable, Equatable {
     }
 
     func retimed(to time: TimeInterval) -> PoseFrame {
-        PoseFrame(
-            time: time,
-            subjectCount: subjectCount,
-            joints: joints,
-            aspectRatio: aspectRatio,
-            keypoints: keypoints,
-            profileDeviationDegrees: profileDeviationDegrees,
-            athleteTracking: athleteTracking,
-            bystanders: bystanders
-        )
+        // The capture queue already validated the geometry. Share its storage when
+        // the camera source changes the clock from preview time to set time.
+        var copy = self
+        copy.time = time
+        return copy
     }
 
     /// The athlete's joints are in this frame and can be measured, whoever else is around.

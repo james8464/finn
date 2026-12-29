@@ -35,30 +35,31 @@ nonisolated final class AVCameraCaptureDriver: NSObject, CameraCaptureDriving, @
         cameraDevice != nil
     }
 
+    // Order the stream and its observers with the session. A delayed start must never
+    // attach observers after Stop, or close a stream belonging to the next attempt.
+    @MainActor
     func start() async throws -> AsyncStream<PoseFrame> {
-        let stream = processor.makeStream()
-        do {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                queue.async {
-                    do {
-                        if !self.configured {
-                            try self.configure()
-                        }
-                        self.session.startRunning()
-                        guard self.session.isRunning else {
-                            throw CameraCaptureError.cannotStart
-                        }
-                        continuation.resume()
-                    } catch {
-                        self.processor.finish()
-                        continuation.resume(throwing: error)
+        try await withCheckedThrowingContinuation { continuation in
+            queue.async {
+                do {
+                    if !self.configured {
+                        try self.configure()
                     }
+                    self.session.startRunning()
+                    guard self.session.isRunning else {
+                        throw CameraCaptureError.cannotStart
+                    }
+                    let stream = self.processor.makeStream()
+                    self.observeCapture()
+                    continuation.resume(returning: stream)
+                } catch {
+                    continuation.resume(throwing: error)
                 }
             }
-        } catch {
-            processor.finish()
-            throw error
         }
+    }
+
+    private func observeCapture() {
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVCaptureSession.wasInterruptedNotification,
             object: session,
@@ -81,7 +82,6 @@ nonisolated final class AVCameraCaptureDriver: NSObject, CameraCaptureDriving, @
             [weak self] device, _ in
             self?.adapt(to: device.systemPressureState.level)
         }
-        return stream
     }
 
     func setCameraAngleEstimation(_ enabled: Bool) {
@@ -107,8 +107,21 @@ nonisolated final class AVCameraCaptureDriver: NSObject, CameraCaptureDriving, @
         }
     }
 
+    @MainActor
     func stop() async {
-        processor.finish()
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            queue.async {
+                self.processor.finish()
+                self.stopObservingCapture()
+                if self.session.isRunning {
+                    self.session.stopRunning()
+                }
+                continuation.resume()
+            }
+        }
+    }
+
+    private func stopObservingCapture() {
         if let interruptionObserver {
             NotificationCenter.default.removeObserver(interruptionObserver)
             self.interruptionObserver = nil
@@ -119,14 +132,6 @@ nonisolated final class AVCameraCaptureDriver: NSObject, CameraCaptureDriving, @
         }
         pressureObservation?.invalidate()
         pressureObservation = nil
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            queue.async {
-                if self.session.isRunning {
-                    self.session.stopRunning()
-                }
-                continuation.resume()
-            }
-        }
     }
 
     /// under serious system pressure (heat), capture at the analysis rate (15 frames per second)
@@ -171,6 +176,7 @@ nonisolated final class AVCameraCaptureDriver: NSObject, CameraCaptureDriving, @
             kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_420YpCbCr8BiPlanarFullRange)
         ]
         guard session.canAddOutput(output) else {
+            session.removeInput(input)
             throw CameraCaptureError.cannotConfigure
         }
         session.addOutput(output)
@@ -204,8 +210,11 @@ nonisolated private final class PoseFrameProcessor: NSObject, AVCaptureVideoData
     private var underPressure = false
     private var athleteRequest: Bool?
     private let previewSink: PreviewFrameSink?
-    // used only on the capture queue
-    private let analyser = PoseFrameAnalyzer()
+    // Only the optional keypoint model consumes the extra Vision tensor. The
+    // angle rules and all live checks use the measured joints directly.
+    private let analyser = PoseFrameAnalyzer(extractsKeypoints: Bundle.main.url(
+        forResource: CoreMLExerciseClassifier.bundledModelName, withExtension: "mlmodelc"
+    ) != nil)
 
     init(previewSink: PreviewFrameSink?) {
         self.previewSink = previewSink

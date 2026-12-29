@@ -56,10 +56,12 @@ final class WatchLink: NSObject, WCSessionDelegate {
                 }
                 state = WatchState(
                     stage: .capturing,
-                    exercise: "Squat",
+                exercise: String(localized: "Squat"),
+                reps: 4,
                     demoInput: true,
                     sentAt: Date().timeIntervalSince1970,
-                    coachMessage: "Sit lower"
+                coachMessage: String(localized: "Sit lower"),
+                languageCode: Bundle.main.preferredLocalizations.first ?? "en"
                 )
                 isLiveCapture = true
                 return
@@ -77,15 +79,6 @@ final class WatchLink: NSObject, WCSessionDelegate {
         }
         session.delegate = self
         session.activate()
-        guard tickTask == nil else {
-            return
-        }
-        tickTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(200))
-                self?.tick()
-            }
-        }
     }
 
     func setRhythmEnabled(_ enabled: Bool) async {
@@ -164,6 +157,16 @@ final class WatchLink: NSObject, WCSessionDelegate {
     }
 
     private func followCapture() {
+        // Only a live set needs the heartbeat timeout and rhythm clock.
+        if isLiveCapture, tickTask == nil {
+            tickTask = Task { [weak self] in
+                while self?.isLiveCapture == true {
+                    do { try await Task.sleep(for: .milliseconds(200)) } catch { break }
+                    self?.tick()
+                }
+                self?.tickTask = nil
+            }
+        }
         guard
             let state, isLiveCapture, isPhoneReachable,
             rhythmEnabled, state.hapticsEnabled else {

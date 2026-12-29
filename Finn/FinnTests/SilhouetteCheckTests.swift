@@ -76,5 +76,6 @@ nonisolated struct SilhouetteCheckTests {
     @Test func maskSizeMustMatchItsPixels() {
         #expect(PersonMask(width: 10, height: 10, pixels: [0]) == nil)
         #expect(PersonMask(width: 0, height: 10, pixels: []) == nil)
+        #expect(PersonMask(width: Int.max, height: 2, pixels: []) == nil)
     }
 }

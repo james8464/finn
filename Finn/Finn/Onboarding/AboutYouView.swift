@@ -13,6 +13,7 @@ struct AboutYouView: View {
     @State private var healthImport: HealthProfileImport.Status = .idle
     @FocusState private var injuriesFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.finnSelectionFill) private var selectionFill
 
     private enum BodyValue: Identifiable {
         case height
@@ -229,8 +230,7 @@ struct AboutYouView: View {
             HStack(spacing: 14) {
                 Image(systemName: profile.noPastInjuries ? "checkmark.square.fill" : "square")
                     .font(.system(size: 22))
-                    .foregroundStyle(profile.noPastInjuries ? DashboardStyle.accent : HomeStyle
-                        .supportingText)
+                    .foregroundStyle(profile.noPastInjuries ? selectionFill : HomeStyle.supportingText)
                     .accessibilityHidden(true)
                 Text("No past injuries")
                     .font(.body)

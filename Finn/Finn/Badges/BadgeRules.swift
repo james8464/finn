@@ -179,27 +179,22 @@ nonisolated enum BadgeRules {
         var days: [Date] = []
         for set in sets {
             let day = calendar.startOfDay(for: set.capturedAt)
-            if days.last != day {
-                days.append(day)
-            }
-        }
-        guard days.count >= 3 else {
-            return nil
-        }
-        for index in 2 ..< days.count {
-            let span = calendar.dateComponents([.day], from: days[index - 2], to: days[index]).day ?? .max
+            guard days.last != day else { continue }
+            days.append(day)
+            guard days.count == 3 else { continue }
+            let span = calendar.dateComponents([.day], from: days[0], to: day).day ?? .max
             if span <= 6 {
-                let third = sets.first { calendar.startOfDay(for: $0.capturedAt) == days[index] }
-                let names = days[(index - 2) ... index].map { $0.formatted(.dateTime.weekday(.wide)) }
+                let names = days.map { $0.formatted(.dateTime.weekday(.wide)) }
                 return EarnedBadge(
                     kind: .threeDaysInAWeek,
-                    earnedAt: third?.capturedAt ?? days[index],
+                    earnedAt: set.capturedAt,
                     detail: String(
                         localized: "Sets on \(names[0]), \(names[1]) and \(names[2]), within seven days."
                     ),
-                    setID: third?.id
+                    setID: set.id
                 )
             }
+            days.removeFirst()
         }
         return nil
     }
@@ -233,16 +228,18 @@ nonisolated enum BadgeRules {
     /// the first pair of comparable sets (same session, same side, enough reps, fully visible) where
     /// the later median range is at least 15% longer
     private static func longerRange(_ sets: [SetSummary], kind: ExerciseKind) -> EarnedBadge? {
-        let visible = sets.filter { $0.partlyVisible != true }
-        for (index, later) in visible.enumerated().dropFirst() {
-            for earlier in visible[..<index].reversed() {
+        // A comparison can only use earlier sets from the same session. Keep global
+        // chronological order for the award even when sessions overlap.
+        var prior: [UUID: [SetSummary]] = [:]
+        for later in sets where later.partlyVisible != true {
+            for earlier in prior[later.sessionID, default: []].reversed() {
                 guard let comparison = SetComparison.compare(earlier, later) else {
                     continue
                 }
                 if comparison.rangeDirection == .longer {
                     let unit = kind.definition.copy.rangeNoun
-                    let percent =
-                        Int(((comparison.secondMedianRange / comparison.firstMedianRange) - 1) * 100)
+                    let change = (comparison.secondMedianRange / comparison.firstMedianRange - 1) * 100
+                    guard let percent = Int(exactly: change.rounded(.towardZero)) else { continue }
                     return EarnedBadge(
                         kind: .longerRange(kind),
                         earnedAt: later.capturedAt,
@@ -253,6 +250,7 @@ nonisolated enum BadgeRules {
                     )
                 }
             }
+            prior[later.sessionID, default: []].append(later)
         }
         return nil
     }

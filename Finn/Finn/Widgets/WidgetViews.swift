@@ -135,6 +135,18 @@ struct LastSetWidgetView: View {
         .foregroundStyle(.secondary)
     }
 
+    // The relative label changes twice, even if no new set is saved. Use local
+    // calendar days so the switch still occurs at midnight across clock changes.
+    nonisolated static func labelChanges(
+        for date: Date, after now: Date, calendar: Calendar = .current
+    ) -> [Date] {
+        [1, 2].compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: date) else { return nil }
+            let midnight = calendar.startOfDay(for: day)
+            return midnight > now ? midnight : nil
+        }
+    }
+
     /// "Today 9:41", "Yesterday 18:02", otherwise the date
     static func when(_ date: Date, now: Date) -> String {
         let calendar = Calendar.current

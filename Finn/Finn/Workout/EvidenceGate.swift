@@ -32,11 +32,11 @@ nonisolated enum EvidenceGate {
         }
         let sides: [[BodyJoint]] = [requirement.joints(on: .left), requirement.joints(on: .right)]
         let visible = sides.contains { joints in
-            frames.filter { frame in
+            frames.count { frame in
                 frame.athleteVisible && joints.allSatisfy { joint in
                     (frame.joints[joint]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
                 }
-            }.count >= 4
+            } >= 4
         }
         return visible ? .landmarksVisible : .adjustPosition
     }
@@ -47,7 +47,7 @@ nonisolated enum EvidenceGate {
         guard !frames.contains(where: { $0.athleteTracking != nil }) else {
             return false
         }
-        let bystanderFrames = frames.filter { $0.subjectCount > 1 }.count
+        let bystanderFrames = frames.count { $0.subjectCount > 1 }
         return Double(bystanderFrames) / Double(frames.count) > 0.2
             || longestBystanderRun(frames) >= EvidenceRubric.maximumBystanderDuration
     }
@@ -148,11 +148,11 @@ nonisolated enum EvidenceGate {
             return false
         }
         let joints = requirement.joints(on: side)
-        let clear = span.filter { frame in
+        let clear = span.count { frame in
             frame.athleteVisible && joints.allSatisfy {
                 (frame.joints[$0]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
             }
-        }.count
+        }
         return Double(clear) / Double(span.count) >= EvidenceRubric.partialCoverage
     }
 
@@ -162,63 +162,60 @@ nonisolated enum EvidenceGate {
         frames: [PoseFrame],
         requirement: EvidenceRequirement = .squat
     ) -> String {
-        let total = max(1, frames.count)
-        let names = requirement.joints.map(\.rawValue)
-        let jointList = names.count > 1
-            ? names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")
-            : names.first ?? "body"
         switch reason {
         case .tooShort:
             let duration = (frames.last?.time ?? 0) - (frames.first?.time ?? 0)
+            let elapsed = duration.formatted(.number.precision(.fractionLength(1)))
+            let minimum = EvidenceRubric.minimumSetDuration.formatted(.number.precision(.fractionLength(0)))
             return String(
-                format: "The set lasted %.1f s. Finn needs at least %.0f s of movement.",
-                duration,
-                EvidenceRubric.minimumSetDuration
+                localized: "evidence.tooShort",
+                defaultValue: "The set lasted \(elapsed) s. Finn needs at least \(minimum) s of movement."
             )
         case .multiplePeople:
-            return "Another person was in view. Keep only yourself in frame and try again."
+            return String(
+                localized: "evidence.multiplePeople",
+                defaultValue: "Another person was in view. Keep only yourself in frame and try again."
+            )
         case .missingJoints,
              .lowConfidence:
             let best = bestSide(frames, requirement: requirement)
-            // round down so a rejected 79.8% set never appears to meet the 80% minimum.
-            let share = 100 * (reason == .missingJoints ? best.complete : best.confident) / total
+            // Round down so a rejected 79.8% set never appears to meet the 80% minimum.
+            let share = 100 * (reason == .missingJoints ? best.complete : best.confident) / max(1, frames.count)
+            let minimum = Int(EvidenceRubric.minimumCoverage * 100)
             let weakest = weakestJoint(frames, requirement: requirement, side: best.side)
-            return "Finn saw your \(jointList) clearly in \(share)% of the set and needs \(Int(EvidenceRubric.minimumCoverage * 100))%. "
-                + "Your \(weakest.role.rawValue) was hardest to see (\(weakest.share)% of frames). "
-                + "Move the phone so your whole body is in view, with even light."
+            let joints = jointList(requirement.joints)
+            let name = jointName(weakest.role)
+            return String(
+                localized: "evidence.coverage",
+                defaultValue: "Finn saw your \(joints) clearly in \(share)% of the set and needs \(minimum)%. Your \(name) was hardest to see (\(weakest.share)% of frames). Move the phone so your whole body is in view, with even light."
+            )
         case .trackingGap:
             let joints = bestSide(frames, requirement: requirement).joints
             let gap = trackingGap(frames, joints: joints, includeLongest: true)
                 ?? TrackingGap(start: frames.first?.time ?? 0, duration: 0, occluded: false, missing: [])
-            let start = gap.start - (frames.first?.time ?? 0)
+            let duration = gap.duration.formatted(.number.precision(.fractionLength(1)))
+            let start = (gap.start - (frames.first?.time ?? 0)).formatted(.number.precision(.fractionLength(1)))
             if gap.occluded {
                 return String(
-                    format: "Someone else was in view and Finn lost you for %.1f s, starting %.1f s "
-                        + "into the set. Finn ignores other people, but it has to see you: keep a clear "
-                        + "line between you and the phone, then try again.",
-                    gap.duration,
-                    start
+                    localized: "evidence.occluded",
+                    defaultValue: "Someone else was in view and Finn lost you for \(duration) s, starting \(start) s into the set. Finn ignores other people, but it has to see you: keep a clear line between you and the phone, then try again."
                 )
             }
-            // name only the joints that were lost, in the exercise's order.
+            // Name only the joints that were lost, in the exercise's order.
             let lostRoles = requirement.joints.filter { role in
                 gap.missing.contains(role.joint(on: .left)) || gap.missing.contains(role.joint(on: .right))
             }
-            let lostNames = lostRoles.map(\.rawValue)
-            let lost = lostNames.isEmpty || lostNames.count == names.count ? jointList
-                : lostNames.count > 1 ? lostNames.dropLast()
-                .joined(separator: ", ") + " and " + (lostNames.last ?? "")
-                : lostNames[0]
-            let advice = lostNames.isEmpty || lostNames.count == names.count
-                ? "Keep your whole body visible and try again."
-                : "Keep your \(lost) in view and in good light, then try again."
+            let wholeBody = lostRoles.isEmpty || lostRoles.count == requirement.joints.count
+            let lost = jointList(wholeBody ? requirement.joints : lostRoles)
+            let advice = wholeBody
+                ? String(localized: "evidence.fullBody", defaultValue: "Keep your whole body visible and try again.")
+                : String(
+                    localized: "evidence.lostJoints",
+                    defaultValue: "Keep your \(lost) in view and in good light, then try again."
+                )
             return String(
-                format: "Tracking was lost during the set. %@ "
-                    + "Finn lost your %@ for %.1f s, starting %.1f s into the set.",
-                advice,
-                lost,
-                gap.duration,
-                start
+                localized: "evidence.trackingGap",
+                defaultValue: "Tracking was lost during the set. \(advice) Finn lost your \(lost) for \(duration) s, starting \(start) s into the set."
             )
         case .unstableFraming:
             let movement = anchorMovement(
@@ -226,12 +223,53 @@ nonisolated enum EvidenceGate {
                 requirement: requirement,
                 side: bestSide(frames, requirement: requirement).side
             )
-            // no clear anchor joint at all gives an infinite movement, which has no percentage.
-            let moved = movement.isFinite ? "moved \(Int((movement * 100).rounded()))% of the frame" : "was not seen"
-            return "Your \(requirement.anchor.rawValue) \(moved) during the set "
-                + "(the limit is \(Int(EvidenceRubric.maximumAnchorMovement * 100))%). Keep the phone still and your "
-                + "\(requirement.anchor == .wrist ? "hands steady" : "feet planted")."
+            let name = jointName(requirement.anchor)
+            let limit = Int(EvidenceRubric.maximumAnchorMovement * 100)
+            // A tracking error or an obstruction can shift the estimate even when the joint is still.
+            let observation: String
+            if movement.isFinite {
+                let shift = Int((movement * 100).rounded())
+                observation = String(
+                    localized: "evidence.anchorShift",
+                    defaultValue: "Finn’s estimate of your \(name) position shifted by \(shift)% of the frame during the set (the limit is \(limit)%)."
+                )
+            } else {
+                observation = String(
+                    localized: "evidence.anchorMissing",
+                    defaultValue: "Finn couldn’t track your \(name) to check that movement stayed within \(limit)% of the frame."
+                )
+            }
+            let advice = requirement.anchor == .wrist
+                ? String(
+                    localized: "evidence.hands",
+                    defaultValue: "Keep the phone still, with your hands steady and in view."
+                )
+                : String(
+                    localized: "evidence.feet",
+                    defaultValue: "Keep the phone still, with your feet planted and in view."
+                )
+            return observation + " " + advice
         }
+    }
+
+    /// French needs a possessive for each joint, even within a list.
+    private static func jointName(_ role: JointRole) -> String {
+        switch role {
+        case .shoulder: String(localized: "evidence.shoulder", defaultValue: "shoulder")
+        case .elbow: String(localized: "evidence.elbow", defaultValue: "elbow")
+        case .wrist: String(localized: "evidence.wrist", defaultValue: "wrist")
+        case .hip: String(localized: "evidence.hip", defaultValue: "hip")
+        case .knee: String(localized: "evidence.knee", defaultValue: "knee")
+        case .ankle: String(localized: "evidence.ankle", defaultValue: "ankle")
+        }
+    }
+
+    private static func jointList(_ roles: [JointRole]) -> String {
+        let names = roles.map(jointName)
+        guard let last = names.last else { return String(localized: "evidence.body", defaultValue: "body") }
+        guard names.count > 1 else { return last }
+        let first = names.dropLast().joined(separator: ", ")
+        return String(localized: "evidence.joints", defaultValue: "\(first) and \(last)")
     }
 
     /// The required joint that is least often clear in recent framing frames, when it is the
@@ -244,9 +282,10 @@ nonisolated enum EvidenceGate {
         }
         let side = bestSide(seen, requirement: requirement).side
         let shares = requirement.joints.map { role -> (JointRole, Double) in
-            let clear = seen.filter {
-                ($0.joints[role.joint(on: side)]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
-            }.count
+            let joint = role.joint(on: side)
+            let clear = seen.count {
+                ($0.joints[joint]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
+            }
             return (role, Double(clear) / Double(seen.count))
         }
         guard let weakest = shares.min(by: { $0.1 < $1.1 }), weakest.1 < EvidenceRubric.minimumCoverage else {
@@ -418,10 +457,10 @@ nonisolated enum EvidenceGate {
         side: BodySide
     ) -> (role: JointRole, share: Int) {
         let shares = requirement.joints.map { role -> (JointRole, Int) in
-            let seen = frames.filter {
-                $0.athleteVisible && ($0.joints[role.joint(on: side)]?.confidence ?? 0) >= EvidenceRubric
-                    .minimumJointConfidence
-            }.count
+            let joint = role.joint(on: side)
+            let seen = frames.count {
+                $0.athleteVisible && ($0.joints[joint]?.confidence ?? 0) >= EvidenceRubric.minimumJointConfidence
+            }
             return (role, Int((100 * Double(seen) / Double(max(1, frames.count))).rounded()))
         }
         let weakest = shares.min { $0.1 < $1.1 } ?? (requirement.anchor, 0)

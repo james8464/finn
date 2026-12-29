@@ -122,10 +122,15 @@ final class LivePersonalisedCoach {
         selector.prepare(language: language)
     }
 
-    func reset() {
+    /// Invalidate scoring without losing the rate limit or the recent choices for this set.
+    func cancelPending() {
         requestID = UUID()
         task?.cancel()
         task = nil
+    }
+
+    func reset() {
+        cancelPending()
         lastModelRequest = nil
         recentChoices = []
         selector.reset()
@@ -134,10 +139,8 @@ final class LivePersonalisedCoach {
     func update(event: LiveSetEvent, reps: [RepMetric], definition: ExerciseDefinition,
                 canCompareRange: Bool, context: LiveCoachContext,
                 language: CoachLanguage = .current(), onLine: @escaping @MainActor (String) -> Void) {
-        requestID = UUID()
+        cancelPending()
         let currentRequest = requestID
-        task?.cancel()
-        task = nil
         let allChoices = LiveCoachChoices.make(event: event, reps: reps, definition: definition,
                                               canCompareRange: canCompareRange, context: context,
                                               language: language)
@@ -151,9 +154,11 @@ final class LivePersonalisedCoach {
         if case .repCounted = event {
             return
         }
+        // Nothing to rank. Save the model slot for the next genuine choice.
+        guard choices.count > 1 else { return }
         let instant = now()
-        guard selector.available,
-              lastModelRequest.map({ instant - $0 >= minimumModelInterval }) ?? true else { return }
+        guard lastModelRequest.map({ instant - $0 >= minimumModelInterval }) ?? true,
+              selector.available else { return }
         lastModelRequest = instant
         task = Task { @MainActor [weak self, selector, generation] in
             let index = await generation.response(timeout: .seconds(2)) {

@@ -570,7 +570,7 @@ nonisolated enum FormChecks {
             let supportsSide = viewCheck == .ignore || supportsSideMeasurements(whole[...])
             return (rep: rep, whole: whole, bottom: bottom, supportsSide: supportsSide)
         }
-        let thigh = standingThigh(frames, side: side)
+        let thigh = definition.kind == .bodyweightSquat ? standingThigh(frames, side: side) : nil
         var review = FormReview()
         for check in FormCheck.checks(for: definition.kind) {
             let readings = windows.compactMap { window -> FormRepReading? in
@@ -588,11 +588,10 @@ nonisolated enum FormChecks {
                 review.notes.append(cannotCheck(check, frames: observed, side: side))
                 continue
             }
-            let faulty = readings.filter(\.isFault)
             review.measurements.append(FormMeasurement(
                 check: check,
                 judged: readings.count,
-                faulty: faulty.count,
+                faulty: readings.count(where: \.isFault),
                 typical: median(readings.map(\.value))
             ))
         }
@@ -778,9 +777,8 @@ nonisolated enum FormChecks {
         side: BodySide,
         minimum: Double
     ) -> Int {
-        frames.filter {
-            $0.athleteVisible && ($0.joints[role.joint(on: side)]?.confidence ?? 0) >= minimum
-        }.count
+        let joint = role.joint(on: side)
+        return frames.count { $0.athleteVisible && ($0.joints[joint]?.confidence ?? 0) >= minimum }
     }
 
     // MARK: Pull-ups and muscle-ups
@@ -833,6 +831,7 @@ nonisolated enum FormChecks {
             )]
             .compactMap { frame -> (PoseFrame, Double)? in
                 guard
+                    frame.athleteVisible,
                     let shoulder = frame.joints[JointRole.shoulder.joint(on: side)],
                     shoulder.confidence >= EvidenceRubric.minimumJointConfidence else {
                     return nil
@@ -844,17 +843,20 @@ nonisolated enum FormChecks {
         }
         if starts.count * 2 >= total {
             let bent = starts.filter { $0.1 < straightArmDegrees }.map(\.0)
-            sentences.append(bent.isEmpty
-                ? String(localized: "Arms straight at the start of every rep.")
-                : String(localized: "Arms not fully straight at the start of \(list(bent))."))
+            if !bent.isEmpty {
+                sentences.append(String(localized: "Arms not fully straight at the start of \(list(bent))."))
+            } else if starts.count == total {
+                sentences.append(String(localized: "Arms straight at the start of every rep."))
+            }
         }
 
         // swing: how far the hips travel forward and back during the set.
-        if let swing = swing(frames, side: side), swing >= swingShare {
+        if let swing = swing(frames, side: side), swing >= swingShare,
+           let percentage = Int(exactly: (swing * 100).rounded()) {
             sentences
                 .append(
                     String(
-                        localized: "Your hips swung about \(Int((swing * 100).rounded()))% of your arm length forward and back. A still body makes each rep count the same."
+                        localized: "Your hips swung about \(percentage)% of your arm length forward and back. A still body makes each rep count the same."
                     )
                 )
         }
@@ -863,7 +865,8 @@ nonisolated enum FormChecks {
 
     /// Nose above the higher hand, when the nose and at least one wrist are tracked.
     static func faceReachesHandHeight(_ frame: PoseFrame) -> Bool? {
-        guard let nose = frame.joints[.nose], nose.confidence >= EvidenceRubric.minimumJointConfidence else {
+        guard frame.athleteVisible, let nose = frame.joints[.nose],
+              nose.confidence >= EvidenceRubric.minimumJointConfidence else {
             return nil
         }
         let wrists = [frame.joints[.leftWrist], frame.joints[.rightWrist]].compactMap { $0 }
@@ -883,6 +886,7 @@ nonisolated enum FormChecks {
     private static func swing(_ frames: [PoseFrame], side: BodySide) -> Double? {
         let points = frames.compactMap { frame -> (hipX: Double, arm: Double)? in
             guard
+                frame.athleteVisible,
                 let hip = frame.joints[JointRole.hip.joint(on: side)],
                 let shoulder = frame.joints[JointRole.shoulder.joint(on: side)],
                 let wrist = frame.joints[JointRole.wrist.joint(on: side)],

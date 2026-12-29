@@ -163,8 +163,8 @@ final class ProgressAndWorkoutUITests: XCTestCase {
         XCTAssertTrue(section.buttons.element(boundBy: 0).isSelected)
         XCTAssertTrue(app.descendants(matching: .any)["posture.guide"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.descendants(matching: .any)["posture.illustration"].exists)
-        XCTAssertTrue(app.staticTexts["No photos yet"].exists || app
-            .descendants(matching: .any)["posture.moments"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["posture.moments"].exists)
+        XCTAssertFalse(app.staticTexts["No photos yet"].exists)
     }
 
     @MainActor

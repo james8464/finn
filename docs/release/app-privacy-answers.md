@@ -18,10 +18,11 @@ Export compliance, asked when you attach the build: the project declares `ITSApp
 | Camera, pose points, rep count | No; processed in memory on the device | not collected |
 | Sessions, Awards, plans, profile and Coach conversation | Local storage on the iPhone. Setup can include a name, training location, equipment and past injury notes. Delete all local data clears these records. | not collected |
 | Connect Apple Health during setup | With permission, Finn can import biological sex, height and weight. Finishing setup saves the reviewed fields in local profile preferences. Revoking access does not erase the saved profile. | not collected |
-| Personalize with Health | Readings inform advice and workout suggestions on the iPhone. A saved plan can include adjusted targets and a note about recovery. Raw readings are excluded from set summaries. | not collected |
+| Personalize with Health | With permission, resting heart rate, HRV, VO₂ max, workouts, active energy, steps, sleep, weight and height inform advice and workout suggestions on the iPhone. A saved plan can include adjusted targets and a note about recovery. Raw readings are excluded from set summaries. | not collected |
 | Save workouts to Apple Fitness | Finn writes finished workouts to Health on the iPhone. The user controls Health storage and sync. | not collected |
 | Spoken reps | No microphone, no recording | nothing to declare |
 | Apple Watch mirror and Rhythm | Watch Connectivity sends set status and cues to the paired watch. Rhythm can start a temporary workout and discards it when the set ends. | not collected |
+| Widget and Live Activity | An App Group shares the last measured set with the widget. The Lock Screen can display the current exercise, count and elapsed time. | not collected |
 | Reword comparison | On-device Foundation Models only | not collected |
 | Coach (backend reliability update) | No; on-device Foundation Models can generate replies and workout suggestions using training context. The conversation is stored locally | not collected; no Coach request goes to a server in this build |
 

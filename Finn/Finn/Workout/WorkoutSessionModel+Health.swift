@@ -11,14 +11,7 @@ extension WorkoutSessionModel {
     func setPersonalisesWithHealth(_ isOn: Bool) async {
         personalisesWithHealth = isOn
         preferences.personalisationOffered = true
-        guard isOn else {
-            healthSnapshot = nil
-            liveHeartRate = nil
-            liveHeartRateAt = nil
-            setHeartRate = nil
-            setHeartRateReadings.removeAll()
-            return
-        }
+        guard isOn else { return }
         await health?.requestAccess()
         await refreshHealth()
     }
@@ -52,7 +45,8 @@ extension WorkoutSessionModel {
     /// A heart rate from the Apple Watch. Kept for the set while it runs; shown during the rest after.
     func receiveHeartRate(_ beatsPerMinute: Double, at date: Date) {
         guard personalisesWithHealth, beatsPerMinute.isFinite, beatsPerMinute > 25, beatsPerMinute < 250 else { return }
-        if let liveHeartRateAt, date < liveHeartRateAt { return }
+        guard (0 ..< 20).contains(currentDate().timeIntervalSince(date)) else { return }
+        if let liveHeartRateAt, date <= liveHeartRateAt { return }
         liveHeartRate = Int(beatsPerMinute.rounded())
         liveHeartRateAt = date
         if stage == .capturing { setHeartRateReadings.append(beatsPerMinute) }
@@ -60,7 +54,7 @@ extension WorkoutSessionModel {
 
     /// The watch's heart rate, if it is recent enough to show.
     var currentHeartRate: Int? {
-        guard let liveHeartRateAt, currentDate().timeIntervalSince(liveHeartRateAt) < 20 else { return nil }
+        guard let liveHeartRateAt, (0 ..< 20).contains(currentDate().timeIntervalSince(liveHeartRateAt)) else { return nil }
         return liveHeartRate
     }
 
@@ -81,7 +75,10 @@ extension WorkoutSessionModel {
             notes.append(rest)
         }
         if let load = HealthCoach.loadLine(for: resultExercise, weight: snapshot?.weight) { notes.append(load) }
-        if let depth = HealthCoach.depthLine(for: resultExercise,
+        // Only the side rubric measures travel in standing leg lengths. The
+        // hip-only fallback counts in torso lengths, which cannot use this scale.
+        if analysis.rubricVersion == SquatRubric.version,
+           let depth = HealthCoach.depthLine(for: resultExercise,
                                              deepestRange: analysis.reps.map(\.relativeRange).max(),
                                              height: snapshot?.height) {
             notes.append(depth)

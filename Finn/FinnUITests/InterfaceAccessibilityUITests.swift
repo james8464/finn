@@ -117,8 +117,7 @@ final class InterfaceAccessibilityUITests: XCTestCase {
         // settings survey from a fresh Home instead of tapping that stale node.
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.buttons["home.account"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons["home.account"].isHittable)
+        XCTAssertTrue(app.buttons["home.account"].wait(for: \.isHittable, toEqual: true, timeout: 8))
         app.buttons["home.account"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         try check(app, "\(prefix)-05-settings")

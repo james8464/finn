@@ -30,6 +30,29 @@ struct SessionStoreAndComparisonTests {
         #expect(try Data(contentsOf: url) == original)
     }
 
+    @Test func cachedHistoryCannotHideAnExternalChangeOrRestoreADeletedSession() throws {
+        let url = temporaryURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = LocalSessionStore(url: url)
+        let other = LocalSessionStore(url: url)
+        let id = UUID()
+        let date = Date(timeIntervalSinceReferenceDate: 1_000)
+        let original = WorkoutSessionSummary(id: id, startedAt: date, sets: [])
+        let updated = WorkoutSessionSummary(id: id, startedAt: date.addingTimeInterval(1), sets: [])
+        try store.save(original)
+        try other.save(updated)
+        #expect(try store.load() == [updated])
+        let damaged = Data("broken".utf8)
+        try damaged.write(to: url, options: .atomic)
+        #expect(throws: SessionStoreError.corrupted) { try store.save(original) }
+        #expect(try Data(contentsOf: url) == damaged)
+        _ = try other.recoverCorruptStore()
+        #expect(try store.load().isEmpty)
+        try store.save(original)
+        try other.deleteAll()
+        #expect(try store.load().isEmpty)
+    }
+
     @Test func duplicateSavedSetIDsUseTheCorruptionRecoveryFlow() throws {
         let url = temporaryURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }

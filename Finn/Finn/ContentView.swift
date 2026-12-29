@@ -16,17 +16,10 @@ private struct LiveContent<Content: View>: View {
     var body: some View { content() }
 }
 
-private struct WorkoutPlanningRevision: Equatable {
-    let profile: OnboardingProfile
-    let health: HealthSnapshot?
-    let recentSets: [SetSummary]
-}
-
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private let routesURLsFromParent: Bool
     @Binding private var launchURL: URL?
     @State private var model: WorkoutSessionModel
@@ -136,14 +129,12 @@ struct ContentView: View {
                     routesURLsFromParent: Bool = false) {
         self.routesURLsFromParent = routesURLsFromParent
         _launchURL = launchURL
-        _model = State(initialValue: WorkoutSessionModel(source: source, store: store,
-                                                         narrator: narrator,
-                                                         exerciseClassifier: exerciseClassifier,
-                                                         preferences: preferences,
-                                                         announcer: announcer,
-                                                         fitness: fitness,
-                                                         health: health,
-                                                         initialHistory: startup?.history))
+        let session = WorkoutSessionModel(
+            source: source, store: store, narrator: narrator, exerciseClassifier: exerciseClassifier,
+            preferences: preferences, announcer: announcer, fitness: fitness, health: health,
+            initialHistory: startup?.history
+        )
+        _model = State(initialValue: session)
         self.connectsAccessories = connectsAccessories
         self.preferences = preferences
         #if DEBUG
@@ -152,17 +143,19 @@ struct ContentView: View {
             preferences.lastFreeWorkout = Calendar.current.date(byAdding: .day, value: -5, to: .now)
         }
         #endif
-        _access = State(initialValue: WorkoutAccess(preferences: preferences,
-                                                    limitsFreeWorkouts: Self.limitsFreeWorkouts))
+        let workoutAccess = WorkoutAccess(preferences: preferences, limitsFreeWorkouts: Self.limitsFreeWorkouts)
+        // A launch URL or Siri request can arrive before the first view task.
+        session.startGate = workoutAccess
+        _access = State(initialValue: workoutAccess)
         _guidedWorkout = State(initialValue: GuidedWorkoutStore(defaults: preferences.defaults).load())
         _plannedWorkouts = State(initialValue: PlannedWorkoutStore(defaults: preferences.defaults))
         _coachTranscript = State(initialValue: CoachTranscriptStore(defaults: preferences.defaults))
-        let initialHistory = (try? startup?.history.get()) ?? []
+        let profile = preferences.onboardingProfile
         let initialPlan = PersonalisedWorkoutRules.make(context: WorkoutPlanningContext(
-            profile: preferences.onboardingProfile, history: initialHistory))
+            profile: profile, history: session.history))
         _suggestedWorkout = State(initialValue: initialPlan)
         _coachMessage = State(initialValue: FinnCoachMessage(workout: NextWorkout.suggestion(
-            from: initialPlan, profile: preferences.onboardingProfile, health: nil)))
+            from: initialPlan, profile: profile, health: nil)))
         _badges = State(initialValue: BadgeLedger(store: badgeStore ?? LocalBadgeStore(),
                                                        initialEarned: startup?.badges))
         // demo and recorded input skip the welcome unless asked for it (`-finn-ui-onboarding`)
@@ -220,6 +213,7 @@ struct ContentView: View {
         .alert("Delete all local data?", isPresented: $deleteAllRequested) {
             Button("Delete all data", role: .destructive) {
                 model.deleteAllData()
+                hasTriedFinn = false
                 badges.reset()
                 // the reload reads the defaults back through properties that persist every
                 // change, so the keys it writes are forgotten once more below; the model keeps
@@ -257,7 +251,10 @@ struct ContentView: View {
     }
 
     private var workoutPresentation: some View {
-        appearancePresentation
+        // A single snapshot drives both invalidation and generation, even when older sets change.
+        let planning = model.stage == .ready && scenePhase == .active && !showsOnboarding
+            ? workoutPlanningContext : nil
+        return appearancePresentation
         // the phone stands a few steps away and nobody touches it: keep the screen on while the
         // camera is open, or Auto-Lock interrupts framing and throws the set away
         .onChange(of: model.stage, initial: true) { _, stage in
@@ -279,9 +276,8 @@ struct ContentView: View {
             }
         }
         .onChange(of: guidedWorkout) { _, workout in GuidedWorkoutStore(defaults: preferences.defaults).save(workout) }
-        .task(id: workoutPlanningRevision) {
-            guard workoutPlanningRevision != nil else { return }
-            let context = workoutPlanningContext
+        .task(id: planning) {
+            guard let context = planning else { return }
             let baseline = PersonalisedWorkoutRules.make(context: context)
             suggestedWorkout = baseline
             coachMessage.workout = NextWorkout.suggestion(from: baseline, profile: context.profile, health: context.health)
@@ -364,7 +360,11 @@ struct ContentView: View {
         }
         // a new workout without Finn Coach+ once the free one of these two weeks is used
         .sheet(isPresented: $model.freeWorkoutUsed, onDismiss: {
-            guard startsWorkoutAfterPlan else { return }
+            guard startsWorkoutAfterPlan else {
+                // A dismissed Try Finn offer must not cap the next ordinary workout.
+                model.repTarget = nil
+                return
+            }
             startsWorkoutAfterPlan = false
             Task {
                 await access.purchased()
@@ -393,7 +393,6 @@ struct ContentView: View {
             badges.update(history: history, celebrating: model.lastSavedSetID)
         }
         .task {
-            model.startGate = access
             access.start()
             liveActivity.attach(to: model, demoInput: usesSyntheticInput)
             #if DEBUG
@@ -615,13 +614,6 @@ struct ContentView: View {
         ))
     }
 
-    private var workoutPlanningRevision: WorkoutPlanningRevision? {
-        guard model.stage == .ready, scenePhase == .active, !showsOnboarding else { return nil }
-        return WorkoutPlanningRevision(profile: preferences.onboardingProfile,
-            health: model.personalisesWithHealth ? model.healthSnapshot : nil,
-            recentSets: model.history.prefix(10).flatMap { $0.sets.suffix(10) })
-    }
-
     private var workoutPlanningContext: WorkoutPlanningContext {
         WorkoutPlanningContext(profile: preferences.onboardingProfile, history: model.history,
                                health: model.healthSnapshot, healthEnabled: model.personalisesWithHealth)
@@ -691,7 +683,7 @@ struct ContentView: View {
     private var workoutHome: some View {
         WorkoutTabView(message: coachMessage, history: model.history,
                        blursPreviousWorkouts: $blursPreviousWorkouts,
-                       savedToFitness: { model.fitnessRecord(forSession: $0.id) != nil },
+                       savedToFitness: { model.fitnessRecord(for: $0) != nil },
                        openSession: { route = .session($0.id) },
                        launch: { route = .launchWorkout },
                        planningContext: workoutPlanningContext, suggestedPlan: suggestedWorkout,
@@ -773,8 +765,6 @@ struct ContentView: View {
         case .posture: LiveContent { progressPage }
         case .weights: historyList(title: "Best set", exercise: model.selectedExercise)
         case .awards: BadgesView(ledger: badges)
-        // the subscription does not exist yet (1.1): the banner is hidden, and its route lands on
-        // the account page rather than on a placeholder
         case .plus: accountPage
         }
     }
@@ -786,7 +776,7 @@ struct ContentView: View {
     private func replayOnboarding() {
         preferences.onboardingCompleted = false
         preferences.personalisationOffered = false
-        hasTriedFinn = false // TEMPORARY with `FinnFirstTryTrigger.swift`.
+        hasTriedFinn = false
         tabRoutes = [:]
         selectedTab = .home
         showsOnboarding = true
@@ -832,6 +822,7 @@ struct ContentView: View {
                     }
                     .accessibilityLabel("Privacy")
                 }
+                SubscriptionSettingsRow(access: access)
                 Button(action: replayOnboarding) {
                     Label {
                         WrappingText(text: String(localized: "Replay the welcome"))
@@ -844,14 +835,6 @@ struct ContentView: View {
         }
         .navigationTitle("Settings")
         .toolbarTitleDisplayMode(.inline)
-    }
-
-    private var reduceMotion: Bool {
-        #if DEBUG
-        systemReduceMotion || ProcessInfo.processInfo.arguments.contains("-finn-ui-reduce-motion")
-        #else
-        systemReduceMotion
-        #endif
     }
 
     private var workoutSetup: some View {
@@ -977,58 +960,6 @@ struct ContentView: View {
         .navigationTitle("Launch workout")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showsSetupPrivacy) { privacyPage }
-    }
-
-    /// the latest saved session, with what Finn noticed in it, opening History
-    private func lastSessionCard(_ session: WorkoutSessionSummary) -> some View {
-        let reps = session.sets.reduce(0) { $0 + $1.analysis.reps.count }
-        var names: [String] = []
-        for set in session.sets where !names.contains(set.exercise.definition.copy.name) {
-            names.append(set.exercise.definition.copy.name)
-        }
-        let sets = String(localized: "\(session.sets.count) sets")
-        let when: String = {
-            let time = session.startedAt.formatted(date: .omitted, time: .shortened)
-            if Calendar.current.isDateInToday(session.startedAt) { return String(localized: "Today, \(time)") }
-            if Calendar.current.isDateInYesterday(session.startedAt) { return String(localized: "Yesterday, \(time)") }
-            return session.startedAt.formatted(.dateTime.day().month(.abbreviated).hour().minute())
-        }()
-        // the latest observation the person kept, word for word
-        let note = session.sets.last(where: { $0.cue != nil && $0.cueResponse != .notRelevant })?.cue?.observation
-        return Button { route = .history } label: {
-            HomeCard {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Last session")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(HomeStyle.supportingText)
-                        Text("\(names.joined(separator: ", ")) · \(reps) reps")
-                            .font(.headline)
-                            .monospacedDigit()
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text("\(when) · \(sets)")
-                            .font(.subheadline)
-                            .foregroundStyle(HomeStyle.supportingText)
-                        if let note {
-                            Label(note, systemImage: "text.quote")
-                                .font(.subheadline)
-                                .padding(.top, 6)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(HomeStyle.supportingText)
-                        .padding(.top, 2)
-                        .accessibilityHidden(true)
-                }
-            }
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens your history")
-        .accessibilityIdentifier("home.lastSession")
     }
 
     /// one short line about the latest save to Apple Health, with Try again when it can help
@@ -1432,6 +1363,7 @@ struct ContentView: View {
             }
 
             Section {
+                SubscriptionSettingsRow(access: access)
                 Button(action: replayOnboarding) {
                     WrappingText(text: String(localized: "Replay the welcome"), colour: UIColor(AppPageStyle.tint))
                 }
@@ -2164,7 +2096,9 @@ struct ContentView: View {
                 ? String(localized: "Finish guided workout") : String(localized: "Return to workout")
         }
         if case .insufficientView = model.result { return String(localized: "Retake set") }
-        if case .measured(_, let cue) = model.result, cue != nil { return String(localized: "Try this next set") }
+        if case .measured(_, let cue) = model.result, cue != nil, !model.cueDismissed {
+            return String(localized: "Try this next set")
+        }
         return String(localized: "Try another set")
     }
 
@@ -2314,7 +2248,7 @@ struct ContentView: View {
                             NavigationLink { historyDetail(session) } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     WrappingText(text: session.startedAt.formatted(date: .abbreviated, time: .shortened))
-                                    WrappingText(text: model.fitnessRecord(forSession: session.id) == nil
+                                    WrappingText(text: model.fitnessRecord(for: session) == nil
                                                  ? String(localized: "\(session.sets.count) measured sets")
                                                  : String(localized: "\(session.sets.count) measured sets · Saved to Fitness"),
                                                  style: .subheadline, colour: .label.withAlphaComponent(0.72))
@@ -2385,7 +2319,6 @@ struct ContentView: View {
                         Text("No observation").foregroundStyle(AppPageStyle.secondaryText)
                     }
                     DisclosureGroup("Rep details") {
-                        Text("Measured reps").font(.headline)
                         repList(set.analysis.reps, exercise: set.exercise)
                     }
                 } header: {

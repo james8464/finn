@@ -1,6 +1,168 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "evidence.tooShort": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The set lasted %@ s. Finn needs at least %@ s of movement." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "La série a duré %@ s. Finn a besoin d’au moins %@ s de mouvement." } }
+      }
+    },
+    "evidence.multiplePeople": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Another person was in view. Keep only yourself in frame and try again." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Une autre personne était dans le champ. Assure-toi d’être la seule personne à l’image et réessaie." } }
+      }
+    },
+    "evidence.coverage": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Finn saw your %@ clearly in %lld%% of the set and needs %lld%%. Your %@ was hardest to see (%lld%% of frames). Move the phone so your whole body is in view, with even light." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Finn a bien vu %@ pendant %lld %% de la série. Il lui faut au moins %lld %%. Le point le plus difficile à suivre était %@ (visible sur %lld %% des images). Place le téléphone de façon à montrer tout ton corps, avec un éclairage uniforme." } }
+      }
+    },
+    "evidence.occluded": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Someone else was in view and Finn lost you for %@ s, starting %@ s into the set. Finn ignores other people, but it has to see you: keep a clear line between you and the phone, then try again." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Une autre personne était dans le champ. Finn t’a perdu de vue pendant %@ s, à partir de %@ s après le début de la série. Finn ignore les autres personnes, mais doit pouvoir te voir. Dégage l’espace entre toi et le téléphone et réessaie." } }
+      }
+    },
+    "evidence.fullBody": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keep your whole body visible and try again." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Garde tout ton corps dans le champ et réessaie." } }
+      }
+    },
+    "evidence.lostJoints": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keep your %@ in view and in good light, then try again." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Garde %@ dans le champ avec un bon éclairage et réessaie." } }
+      }
+    },
+    "evidence.trackingGap": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tracking was lost during the set. %@ Finn lost your %@ for %@ s, starting %@ s into the set." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Finn a perdu le suivi pendant la série. %@ Finn a perdu de vue %@ pendant %@ s, à partir de %@ s après le début de la série." } }
+      }
+    },
+    "evidence.anchorShift": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Finn’s estimate of your %@ position shifted by %lld%% of the frame during the set (the limit is %lld%%)." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "La position estimée par Finn pour %@ a varié de %lld %% du cadre pendant la série (la limite est de %lld %%)." } }
+      }
+    },
+    "evidence.anchorMissing": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Finn couldn’t track your %@ to check that movement stayed within %lld%% of the frame." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Finn n’a pas pu suivre %@ pour vérifier que le déplacement restait dans la limite de %lld %% du cadre." } }
+      }
+    },
+    "evidence.hands": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keep the phone still, with your hands steady and in view." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Garde le téléphone immobile et les mains stables, bien en vue." } }
+      }
+    },
+    "evidence.feet": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keep the phone still, with your feet planted and in view." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Garde le téléphone immobile et les pieds au sol, bien en vue." } }
+      }
+    },
+    "evidence.shoulder": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "shoulder" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "ton épaule" } }
+      }
+    },
+    "evidence.elbow": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "elbow" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "ton coude" } }
+      }
+    },
+    "evidence.wrist": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "wrist" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "ton poignet" } }
+      }
+    },
+    "evidence.hip": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "hip" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "ta hanche" } }
+      }
+    },
+    "evidence.knee": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "knee" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "ton genou" } }
+      }
+    },
+    "evidence.ankle": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "ankle" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "ta cheville" } }
+      }
+    },
+    "evidence.body": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "body" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "ton corps" } }
+      }
+    },
+    "evidence.joints": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@ and %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "%@ et %@" } }
+      }
+    },
+    "Finn Coach+ will unlock when the App Store confirms your purchase.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Finn Coach+ will unlock when the App Store confirms your purchase." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Finn Coach+ sera activé dès que l’App Store aura confirmé ton achat." } }
+      }
+    },
+    "Purchase pending": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Purchase pending" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Achat en attente" } }
+      }
+    },
+    "Stop the exercise and speak with a healthcare professional. Finn can’t assess pain or injury.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Stop the exercise and speak with a healthcare professional. Finn can’t assess pain or injury." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Arrête l’exercice et consulte un professionnel de santé. Finn ne peut pas évaluer une douleur ou une blessure." } }
+      }
+    },
+    "Measured from one camera view. This is not a full technique assessment.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Measured from one camera view. This is not a full technique assessment." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Mesure depuis un seul angle de vue. Ce résultat ne constitue pas une évaluation complète de ta technique." } }
+      }
+    },
+    "Choose a plan or restore a purchase.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose a plan or restore a purchase." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Choisis une formule ou restaure un achat." } }
+      }
+    },
+    "Your subscription": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your subscription" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ton abonnement" } }
+      }
+    },
+    "Manage subscription": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Manage subscription" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Gérer l’abonnement" } }
+      }
+    },
+    "Finn Coach+": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Finn Coach+" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Finn Coach+" } }
+      }
+    },
     "": {
       "localizations": {}
     },
@@ -446,8 +608,13 @@
       }
     },
     "%@ charged today, then weekly. Renews automatically. Cancel in Settings at least 24 hours before renewal.": {
-      "extractionState": "stale",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ charged today, then weekly. Renews automatically. Cancel in Settings at least 24 hours before renewal."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -463,8 +630,13 @@
       }
     },
     "%@ charged today, then yearly. Renews automatically. Cancel in Settings at least 24 hours before renewal.": {
-      "extractionState": "stale",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ charged today, then yearly. Renews automatically. Cancel in Settings at least 24 hours before renewal."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -10432,13 +10604,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finn reads Health only when you ask. During setup, you can import sex, height and weight into your saved profile. Separately, “Use my Health data” lets Finn adapt coaching with heart rate, resting heart rate, heart rate variability, VO₂ max, workouts, active energy, steps, sleep, age, weight and height. Finn never writes calories or heart rate."
+            "value": "Finn reads Health only when you ask. During setup, you can import sex, height and weight into your saved profile. Separately, “Use my Health data” lets Finn adapt coaching with resting heart rate, heart rate variability, VO₂ max, workouts, active energy, steps, sleep, weight and height. Finn never writes calories or heart rate."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finn ne lit les données de Santé qu’à ta demande. Pendant la configuration, tu peux importer ton sexe, ta taille et ton poids dans ton profil enregistré. L’option distincte « Utiliser mes données Santé » permet à Finn d’adapter ses conseils selon ta fréquence cardiaque, ta fréquence au repos, ta variabilité cardiaque, ta VO₂ max, tes entraînements, ton énergie active, tes pas, ton sommeil, ton âge, ton poids et ta taille. Finn n’écrit jamais de calories ni de fréquence cardiaque."
+            "value": "Finn ne lit les données de Santé qu’à ta demande. Pendant la configuration, tu peux importer ton sexe, ta taille et ton poids dans ton profil enregistré. L’option distincte « Utiliser mes données Santé » permet à Finn d’adapter ses conseils selon ta fréquence cardiaque au repos, ta variabilité cardiaque, ta VO₂ max, tes entraînements, ton énergie active, tes pas, ton sommeil, ton poids et ta taille. Finn n’écrit jamais de calories ni de fréquence cardiaque."
           }
         }
       }
@@ -16910,6 +17082,7 @@
     },
     "No video is saved": {
       "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No video is saved" } },
         "en-GB": {
           "stringUnit": {
             "state": "translated",
@@ -26365,10 +26538,16 @@
     },
     "Use heart rate, recovery, sleep, workouts, age, weight and height from Health to tailor rest times and suggest lighter days.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let Finn use your recovery, sleep, activity and body measurements from Health to suggest rest times and lighter workouts."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utilisez votre fréquence cardiaque, votre récupération, votre sommeil, vos entraînements, votre âge, votre poids et votre taille depuis Santé pour adapter vos temps de repos et suggérer des journées plus légères."
+            "value": "Autorise Finn à utiliser tes données de récupération, de sommeil et d’activité ainsi que tes mensurations dans Santé pour te proposer des temps de repos et des séances plus légères."
           }
         },
         "es": {
@@ -33088,6 +33267,7 @@
     },
     "Finn Free": {
       "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Finn Free" } },
         "en-GB": {
           "stringUnit": {
             "state": "translated",

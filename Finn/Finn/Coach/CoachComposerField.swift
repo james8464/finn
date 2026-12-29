@@ -27,8 +27,12 @@ struct CoachComposerField: UIViewRepresentable {
     }
 
     func updateUIView(_ view: ComposerView, context: Context) {
+        let changed = context.coordinator.parent.isAnswering != isAnswering
         context.coordinator.parent = self
-        view.refresh(isAnswering: isAnswering)
+        // Typing updates the editor via its delegate. Streaming a draft needs no layout here.
+        if changed {
+            view.refresh(isAnswering: isAnswering)
+        }
     }
 
     static func dismantleUIView(_ view: ComposerView, coordinator: Coordinator) {

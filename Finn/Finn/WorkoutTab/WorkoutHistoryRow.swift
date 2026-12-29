@@ -56,8 +56,9 @@ struct WorkoutHistoryRow: View {
     }
 
     private var exerciseNames: String {
+        var seen = Set<ExerciseKind>()
         var names: [String] = []
-        for set in session.sets where !names.contains(set.exercise.definition.copy.name) {
+        for set in session.sets where seen.insert(set.exercise).inserted {
             names.append(set.exercise.definition.copy.name)
         }
         return names.joined(separator: ", ")

@@ -161,6 +161,19 @@ nonisolated enum SetIssue: String, Codable, CaseIterable, Sendable {
     }
 }
 
+extension Array where Element == SetSummary {
+    /// Keep a short, newest-first window even when sessions overlap. Equal timestamps
+    /// keep their order in the history, just as they would in a stable sort.
+    nonisolated mutating func keepNewest(_ set: SetSummary, limit: Int) {
+        if count == limit {
+            guard let last, set.capturedAt > last.capturedAt else { return }
+            removeLast()
+        }
+        let index = firstIndex { $0.capturedAt < set.capturedAt } ?? endIndex
+        insert(set, at: index)
+    }
+}
+
 /// The pattern that comes back most often in a person's recent sets of one exercise, so the app can
 /// point it out before the next set and recognise it when it returns. Counts only measured sets
 /// saved on this iPhone; nothing is compared with other people.
@@ -181,10 +194,17 @@ nonisolated struct MistakeProfile: Equatable, Sendable {
     /// The most frequent issue in the latest sets of `exercise`, or nil when none comes back often
     /// enough. Ties go to the issue seen most recently.
     static func make(history: [WorkoutSessionSummary], exercise: ExerciseKind) -> MistakeProfile? {
-        let recent = history.flatMap(\.sets)
-            .filter { $0.exercise == exercise && $0.issues != nil }
-            .sorted { $0.capturedAt > $1.capturedAt }
-            .prefix(recentSets)
+        var recent: [SetSummary] = []
+        for session in history {
+            for set in session.sets where set.exercise == exercise && set.issues != nil {
+                recent.keepNewest(set, limit: recentSets)
+            }
+        }
+        return make(recent: recent, exercise: exercise)
+    }
+
+    /// The planner gathers this same window alongside the capacity measurements.
+    static func make(recent: [SetSummary], exercise: ExerciseKind) -> MistakeProfile? {
         guard !recent.isEmpty else {
             return nil
         }
