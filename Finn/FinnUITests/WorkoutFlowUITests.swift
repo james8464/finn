@@ -174,6 +174,18 @@ final class WorkoutFlowUITests: XCTestCase {
     }
 
     @MainActor
+    private func waitForFinalLiveCue(in app: XCUIApplication) {
+        // The fifth rep adds a multiline cue. During that transition the audit can compare
+        // the empty slot with the new label. Check the final count and audit the visible cue.
+        let six = app.descendants(matching: .any).matching(identifier: "capture.liveReps")
+            .matching(NSPredicate(format: "value == %@", "6")).firstMatch
+        XCTAssertTrue(six.waitForExistence(timeout: 30))
+        let cue = app.staticTexts["capture.liveCaption"].firstMatch
+        XCTAssertTrue(cue.waitForExistence(timeout: 5))
+        XCTAssertFalse(cue.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+
+    @MainActor
     func testDarkCaptureKeepsCameraAndControlsClear() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-finn-ui-demo", "-finn-ui-dark"]
@@ -184,6 +196,7 @@ final class WorkoutFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["capture.elapsed"].waitForExistence(timeout: 6))
         XCTAssertTrue(app.buttons["Stop set"].isHittable)
         capture(app, name: "Active set dark")
+        waitForFinalLiveCue(in: app)
         try audit(app, at: #function)
     }
 
@@ -408,14 +421,7 @@ final class WorkoutFlowUITests: XCTestCase {
         XCTAssertTrue(stop.waitForExistence(timeout: 6))
         XCTAssertTrue(app.staticTexts["Analyzing live"].exists)
         XCTAssertFalse(app.staticTexts["Recording"].exists)
-        // The fifth rep adds a multiline cue. During that transition the audit can compare
-        // the empty slot with the new label. Check the final count and audit the visible cue.
-        let six = app.descendants(matching: .any).matching(identifier: "capture.liveReps")
-            .matching(NSPredicate(format: "value == %@", "6")).firstMatch
-        XCTAssertTrue(six.waitForExistence(timeout: 30))
-        let cue = app.staticTexts["capture.liveCaption"].firstMatch
-        XCTAssertTrue(cue.waitForExistence(timeout: 5))
-        XCTAssertFalse(cue.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        waitForFinalLiveCue(in: app)
         try audit(app, at: "capture")
         stop.tap()
         XCTAssertTrue(app.staticTexts["Set reviewed"].waitForExistence(timeout: 5))

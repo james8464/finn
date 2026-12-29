@@ -325,7 +325,7 @@ final class DashboardUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-finn-ui-demo"]
         app.launch()
-        XCTAssertTrue(app.buttons["home.account"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["home.account"].wait(for: \.isHittable, toEqual: true, timeout: 8))
         app.buttons["home.account"].tap()
         app.buttons["Options"].tap()
         XCTAssertTrue(app.navigationBars["Options"].waitForExistence(timeout: 3))
@@ -349,8 +349,7 @@ final class DashboardUITests: XCTestCase {
             "UICTContentSizeCategoryAccessibilityXXXL"
         ]
         app.launch()
-        XCTAssertTrue(app.buttons["home.account"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons["home.account"].isHittable)
+        XCTAssertTrue(app.buttons["home.account"].wait(for: \.isHittable, toEqual: true, timeout: 8))
         app.selectTab("Coach")
         XCTAssertTrue(app.textViews["coach.field"].waitForExistence(timeout: 3))
         app.selectTab("Home")
