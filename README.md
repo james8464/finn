@@ -1,12 +1,14 @@
 # Finn
 
-Finn counts reps for six strength exercises using the iPhone camera. Your Apple Watch shows the count and short cues during the set. If the camera loses sight of a joint it needs to assess a movement, Finn can ask for another take. Video stays on the phone and is never saved.
+Finn uses the iPhone camera to count reps during a workout. You can follow the count and read short technique cues on your Apple Watch without walking back to the phone. The video stays on the iPhone and isn’t saved.
+
+Counting a squat and judging its depth turned out to be two different problems. The [replay](https://james8464.github.io/finn/) shows why.
 
 [Try the squat replay](https://james8464.github.io/finn/) · [Open the project](#open-the-project) · [Team](CONTRIBUTORS.md) · [Support and privacy](https://james8464.github.io/finn/)
 
 ## What happens if your feet are out of shot?
 
-[Try the squat replay](https://james8464.github.io/finn/). Jump to rep four and switch to **Feet hidden**. Finn still counts the rep from the movement of the hips. It leaves out the depth comparison because Vision picked up an ankle in just two of the 188 frames. **Frozen feed** repeats a single pose over the same 12 seconds. The counter stays at zero.
+Jump to rep four and switch to **Feet hidden**. Finn still counts the rep from the movement of the hips. It leaves out the depth comparison because Vision picked up an ankle in just two of the 188 frames. **Frozen feed** repeats a single pose over the same 12 seconds. The counter stays at zero.
 
 We used two computer-generated clips and [ran the recorded poses through the app’s Swift code](tools/replay/README.md#web-replay). You can try the replay without a camera, an iPhone or Xcode.
 
@@ -22,7 +24,7 @@ In the [December replay test](COUNTING.md), Finn counted six reps in each of 480
 | **Coverage** | Simulator + replay |
 | **Device testing** | Development-signed build launched on iPhone 16 Pro Max; live camera opened after permission |
 | **Gaps** | No real-person set or independent expert review of coaching accuracy |
-| **Classification** | Fitness aid — **not** a medical or injury-prevention tool |
+| **Classification** | Fitness aid. Finn cannot diagnose injuries or assess whether a movement is safe. |
 
 ---
 
@@ -100,7 +102,10 @@ App Intents can start a selected set, report the last saved set, or open History
 
 ### Widgets and Live Activities
 
-The widget updates relative dates at midnight. The embedded extension shows the last measured set and can open the camera on its exercise. A local Live Activity shows count and elapsed time during a set. Widget gallery examples and simulated Live Activities carry a demo label. In the smallest Dynamic Island view, this label takes the place of the simulated count. Shared data contains a saved-set summary — not video or Health data. Unit tests and a simulator build exist; App Group provisioning and the experience on a physical iPhone remain unchecked.
+The widget updates relative dates at midnight. The embedded extension shows the last measured set and can open the camera on its exercise. A local Live Activity shows count and elapsed time during a set. Widget gallery examples and simulated Live Activities carry a demo label. In the smallest Dynamic Island view, this label takes the place of the simulated count. The widget receives a summary of the saved set. Video and Health data stay out of it. Unit tests and a simulator build exist; App Group provisioning and the experience on a physical iPhone remain unchecked.
+
+<details>
+<summary>Distribution and release notes</summary>
 
 ### Distribution setup
 
@@ -115,6 +120,8 @@ The widget updates relative dates at midnight. The embedded extension shows the 
 If the team adopts MWM signing or an SDK, update the code and privacy documents before submission.
 
 ---
+
+</details>
 
 ## Evidence and Limits
 
